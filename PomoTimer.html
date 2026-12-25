@@ -1371,6 +1371,31 @@ input.date-edit {
 .notification-interval input { width: 6rem; min-width: 0; padding: .4rem; border: 1px solid #686875; border-radius: 5px; background: #24242c; color: #fff; font: inherit; }
 #notificationPermissionButton[hidden] { display: none; }
 
+.balance-column {
+    flex: 1 1 0;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .8rem;
+}
+#currencyBalance {
+    color: #ffdc83;
+    font-size: 1.35rem;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+#currencyRateLabel, #currencyExample { color: #d6d6df; font-size: .9rem; }
+#currencyRate {
+    width: 8rem;
+    padding: .55rem;
+    background: #202027;
+    color: white;
+    border: 1px solid #858596;
+    border-radius: .4rem;
+    font: inherit;
+}
+#currencyRate:invalid { border-color: #ff9090; }
+
 </style>
 </head>
 <body>
@@ -1382,6 +1407,7 @@ input.date-edit {
                     <button type="button" id="scheduleViewButton" class="view-switch" role="tab" aria-selected="false" aria-controls="scheduleView" onclick="switchMainView('schedule')">タイムスケジュール</button>
                     <button type="button" id="automationViewButton" class="view-switch" role="tab" aria-selected="false" aria-controls="automationView" onclick="switchMainView('automation')">スケジュール設定</button>
                     <button type="button" id="restSettingsViewButton" class="view-switch" role="tab" aria-selected="false" aria-controls="restSettingsView" onclick="switchMainView('restSettings')">自由時間の増減設定</button>
+                    <button type="button" id="currencyViewButton" class="view-switch" role="tab" aria-selected="false" aria-controls="currencyView" onclick="switchMainView('currency')">通貨設定</button>
                     <button type="button" id="bonusSettingsViewButton" class="view-switch" role="tab" aria-selected="false" aria-controls="bonusSettingsView" onclick="switchMainView('bonusSettings')">ボーナス時間の設定</button>
                     <button type="button" id="notificationSettingsViewButton" class="view-switch" role="tab" aria-selected="false" aria-controls="notificationSettingsView" onclick="switchMainView('notificationSettings')">通知設定</button>
                 </div>
@@ -1447,18 +1473,30 @@ input.date-edit {
                 </div>
             </div>
             <div class="stats">
-                <div class="stats-panel" id="panel-basic" data-collapsed="false">
-                    <div class="stats-panel-header" onclick="togglePanel('panel-basic')">
-                        <span class="stats-panel-title">基本作業時間</span>
-                        <span class="stats-panel-arrow">▼</span>
+                <div class="balance-column">
+                    <div class="stats-panel" id="panel-basic" data-collapsed="false">
+                        <div class="stats-panel-header" onclick="togglePanel('panel-basic')">
+                            <span class="stats-panel-title">基本作業時間</span>
+                            <span class="stats-panel-arrow">▼</span>
+                        </div>
+                        <div class="stats-panel-body">
+                            <div>状態: <span id="status">一時停止</span></div>
+                            <div>連続作業時間: <span id="contWork">00:00:00</span></div>
+                            <div>自由時間（権利）: <span id="totalFreeTimeEntitlement">00:00:00</span></div>
+                            <div>自由時間（実績）: <span id="totalFreeTimeUsed">00:00:00</span></div>
+                            <div>残自由時間: <span id="remainingFreeTime">00:00:00</span></div>
+                        </div>
                     </div>
-                    <div class="stats-panel-body">
-                        <div>状態: <span id="status">一時停止</span></div>
-                        <div>連続作業時間: <span id="contWork">00:00:00</span></div>
-                        <div>自由時間（権利）: <span id="totalFreeTimeEntitlement">00:00:00</span></div>
-                        <div>自由時間（実績）: <span id="totalFreeTimeUsed">00:00:00</span></div>
-                        <div>残自由時間: <span id="remainingFreeTime">00:00:00</span></div>
-                    </div>
+                    <section class="stats-panel" aria-label="通貨">
+                        <div class="stats-panel-header">
+                            <span class="stats-panel-title">通貨</span>
+                            <button class="view-switch" type="button" onclick="switchMainView('currency')">通貨設定</button>
+                        </div>
+                        <div class="stats-panel-body">
+                            残り通貨　<strong id="currencyBalance">0 P</strong>
+                            <div id="currencyRateLabel"></div>
+                        </div>
+                    </section>
                 </div>
                 <div class="stats-panel" id="panel-switch" data-collapsed="false">
                     <div class="stats-panel-header" onclick="togglePanel('panel-switch')">
@@ -1545,7 +1583,7 @@ input.date-edit {
             <div id="restSettingsView" class="rest-settings-view view-panel" role="tabpanel" aria-labelledby="restSettingsViewButton" hidden>
                 <div class="rest-settings-card">
                     <h2>自由時間の増減設定</h2>
-                    <p class="settings-help">各モードの経過時間に応じて、自由時間の権利をどれだけ増減させるか設定します。</p>
+                    <p class="settings-help">各モードの経過時間に応じて、自由時間の権利をどれだけ増減させるか設定します。経過秒には小数も使えます。0にすると、そのモードの増減は停止します。</p>
                     <div class="rest-settings-columns">
                         <section class="rest-settings-group" aria-labelledby="dailyRestSettingsTitle">
                             <h3 id="dailyRestSettingsTitle">日常</h3>
@@ -1563,6 +1601,14 @@ input.date-edit {
                         </section>
                     </div>
                     <button type="button" class="btn-settings-reset" onclick="resetRestSettings()">初期設定に戻す</button>
+                </div>
+            </div>
+            <div id="currencyView" class="rest-settings-view view-panel" role="tabpanel" aria-labelledby="currencyViewButton" hidden>
+                <div class="rest-settings-card">
+                    <h2>通貨設定</h2>
+                    <p class="settings-help">残自由時間をポイントに換算します。レートを変えると残高全体に反映され、自由時間は変わりません。</p>
+                    <label>休憩1秒あたり <input id="currencyRate" type="number" min="0" step="any" inputmode="decimal" required> P</label>
+                    <p id="currencyExample"></p>
                 </div>
             </div>
             <div id="bonusSettingsView" class="rest-settings-view view-panel" role="tabpanel" aria-labelledby="bonusSettingsViewButton" hidden>
@@ -1595,6 +1641,35 @@ input.date-edit {
         </section>
     </div>
     <script>
+function nonNegative(value, fallback) {
+    const n = Number(value);
+    return value != null && value !== "" && Number.isFinite(n) && n >= 0 ? n : fallback;
+}
+
+const rateInput = document.getElementById("currencyRate");
+let currencyRate = nonNegative(localStorage.getItem("workTimerCurrencyRate"), 1);
+const pointFormat = new Intl.NumberFormat("ja-JP", { maximumSignificantDigits: 15 });
+
+function points(seconds) {
+    return pointFormat.format(seconds * currencyRate) + " P";
+}
+
+function renderCurrencyRate() {
+    if (document.activeElement !== rateInput) rateInput.value = currencyRate;
+    document.getElementById("currencyRateLabel").textContent = "休憩1秒 ＝ " + points(1);
+    document.getElementById("currencyExample").textContent = "休憩1分 ＝ " + points(60);
+}
+
+rateInput.addEventListener("input", () => {
+    if (!rateInput.validity.valid) return;
+    currencyRate = rateInput.valueAsNumber;
+    localStorage.setItem("workTimerCurrencyRate", String(currencyRate));
+    renderCurrencyRate();
+    renderStats();
+});
+rateInput.addEventListener("blur", renderCurrencyRate);
+renderCurrencyRate();
+
 let state = "paused";
 let logs = [];
 let contStart = null;
@@ -2113,6 +2188,8 @@ function getRecordedDayCount() {
         if (!restSettings[key]) return;
         if (field === "direction") {
             restSettings[key].direction = value === "-1" ? -1 : 1;
+        } else if (field === "interval") {
+            restSettings[key].interval = nonNegative(value, restSettings[key].interval);
         } else {
             restSettings[key][field] = Math.max(1, Math.floor(Number(value) || 1));
         }
@@ -2146,8 +2223,8 @@ function getRecordedDayCount() {
 
             const interval = document.createElement("input");
             interval.type = "number";
-            interval.min = "1";
-            interval.step = "1";
+            interval.min = "0";
+            interval.step = "any";
             interval.value = setting.interval;
             interval.setAttribute("aria-label", `${setting.label}の経過秒数`);
             interval.onchange = () => updateRestSetting(key, "interval", interval.value);
@@ -2700,12 +2777,13 @@ function scheduleTypeKey(log) {
 }
 
 function switchMainView(view) {
-    const views = ["log", "schedule", "automation", "restSettings", "bonusSettings", "notificationSettings"];
+    const views = ["log", "schedule", "automation", "restSettings", "currency", "bonusSettings", "notificationSettings"];
     mainView = views.includes(view) ? view : "log";
     document.getElementById("logView").hidden = mainView !== "log";
     document.getElementById("scheduleView").hidden = mainView !== "schedule";
     document.getElementById("automationView").hidden = mainView !== "automation";
     document.getElementById("restSettingsView").hidden = mainView !== "restSettings";
+    document.getElementById("currencyView").hidden = mainView !== "currency";
     document.getElementById("bonusSettingsView").hidden = mainView !== "bonusSettings";
     document.getElementById("notificationSettingsView").hidden = mainView !== "notificationSettings";
     if (mainView === "notificationSettings") renderNotificationSettings();
@@ -2972,7 +3050,10 @@ function renderStats() {
     let totalRest = 0;
     let usedRest = 0;
     Object.entries(restSettings).forEach(([key, setting]) => {
-        const adjustment = Math.floor((allDurations[key] || 0) / setting.interval) * setting.amount;
+        if (setting.interval === 0) return;
+        const cycles = (allDurations[key] || 0) / setting.interval;
+        // Avoid losing a cycle at decimal boundaries such as 29 / 0.29.
+        const adjustment = Math.floor(cycles + Number.EPSILON * cycles) * setting.amount;
         if (setting.direction > 0) totalRest += adjustment;
         else usedRest += adjustment;
     });
@@ -2986,6 +3067,7 @@ function renderStats() {
     let remain = totalRest - usedRest;
     document.getElementById("totalFreeTimeEntitlement").textContent = format(Math.floor(totalRest));
     document.getElementById("totalFreeTimeUsed").textContent = format(Math.floor(usedRest));
+    document.getElementById("currencyBalance").textContent = points(remain);
     document.getElementById("remainingFreeTime").textContent = format(Math.floor(remain));
 
     if (mainView === "schedule") renderSchedule();
@@ -3047,7 +3129,7 @@ function load() {
     if (s) state = s;
 
     const storedMainView = localStorage.getItem("workTimerMainView");
-    mainView = ["log", "schedule", "automation", "restSettings", "bonusSettings", "notificationSettings"].includes(storedMainView) ? storedMainView : "log";
+    mainView = ["log", "schedule", "automation", "restSettings", "currency", "bonusSettings", "notificationSettings"].includes(storedMainView) ? storedMainView : "log";
     const storedStatsPeriod = localStorage.getItem("workTimerStatsPeriod");
     statsPeriod = ["today", "all", "average"].includes(storedStatsPeriod) ? storedStatsPeriod : "all";
     scheduleMode = localStorage.getItem("workTimerScheduleMode") === "week" ? "week" : "day";
@@ -3066,7 +3148,7 @@ function load() {
             Object.keys(restSettings).forEach(key => {
                 const stored = parsed[key];
                 if (!stored) return;
-                restSettings[key].interval = Math.max(1, Math.floor(Number(stored.interval) || 1));
+                restSettings[key].interval = nonNegative(stored.interval, restSettings[key].interval);
                 restSettings[key].amount = Math.max(1, Math.floor(Number(stored.amount) || 1));
                 restSettings[key].direction = Number(stored.direction) === -1 ? -1 : 1;
             });
