@@ -5,7 +5,7 @@
     <title>プライベート用タイマー v3.0</title>
     <meta name="theme-color" content="#007bff">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="./css/style.css?v=3.3.13">
+    <link rel="stylesheet" href="./css/style.css?v=3.3.14">
 </head>
 <body>
     <div class="main">
@@ -16,6 +16,7 @@
                     <button type="button" id="scheduleViewButton" class="view-switch" role="tab" aria-selected="false" aria-controls="scheduleView" onclick="switchMainView('schedule')">タイムスケジュール</button>
                     <button type="button" id="automationViewButton" class="view-switch" role="tab" aria-selected="false" aria-controls="automationView" onclick="switchMainView('automation')">スケジュール設定</button>
                     <button type="button" id="restSettingsViewButton" class="view-switch" role="tab" aria-selected="false" aria-controls="restSettingsView" onclick="switchMainView('restSettings')">自由時間の増減設定</button>
+                    <button type="button" id="currencyViewButton" class="view-switch" role="tab" aria-selected="false" aria-controls="currencyView" onclick="switchMainView('currency')">通貨設定</button>
                     <button type="button" id="bonusSettingsViewButton" class="view-switch" role="tab" aria-selected="false" aria-controls="bonusSettingsView" onclick="switchMainView('bonusSettings')">ボーナス時間の設定</button>
                     <button type="button" id="notificationSettingsViewButton" class="view-switch" role="tab" aria-selected="false" aria-controls="notificationSettingsView" onclick="switchMainView('notificationSettings')">通知設定</button>
                 </div>
@@ -81,18 +82,30 @@
                 </div>
             </div>
             <div class="stats">
-                <div class="stats-panel" id="panel-basic" data-collapsed="false">
-                    <div class="stats-panel-header" onclick="togglePanel('panel-basic')">
-                        <span class="stats-panel-title">基本作業時間</span>
-                        <span class="stats-panel-arrow">▼</span>
+                <div class="balance-column">
+                    <div class="stats-panel" id="panel-basic" data-collapsed="false">
+                        <div class="stats-panel-header" onclick="togglePanel('panel-basic')">
+                            <span class="stats-panel-title">基本作業時間</span>
+                            <span class="stats-panel-arrow">▼</span>
+                        </div>
+                        <div class="stats-panel-body">
+                            <div>状態: <span id="status">一時停止</span></div>
+                            <div>連続作業時間: <span id="contWork">00:00:00</span></div>
+                            <div>自由時間（権利）: <span id="totalFreeTimeEntitlement">00:00:00</span></div>
+                            <div>自由時間（実績）: <span id="totalFreeTimeUsed">00:00:00</span></div>
+                            <div>残自由時間: <span id="remainingFreeTime">00:00:00</span></div>
+                        </div>
                     </div>
-                    <div class="stats-panel-body">
-                        <div>状態: <span id="status">一時停止</span></div>
-                        <div>連続作業時間: <span id="contWork">00:00:00</span></div>
-                        <div>自由時間（権利）: <span id="totalFreeTimeEntitlement">00:00:00</span></div>
-                        <div>自由時間（実績）: <span id="totalFreeTimeUsed">00:00:00</span></div>
-                        <div>残自由時間: <span id="remainingFreeTime">00:00:00</span></div>
-                    </div>
+                    <section class="stats-panel" aria-label="通貨">
+                        <div class="stats-panel-header">
+                            <span class="stats-panel-title">通貨</span>
+                            <button class="view-switch" type="button" onclick="switchMainView('currency')">通貨設定</button>
+                        </div>
+                        <div class="stats-panel-body">
+                            残り通貨　<strong id="currencyBalance">0 P</strong>
+                            <div id="currencyRateLabel"></div>
+                        </div>
+                    </section>
                 </div>
                 <div class="stats-panel" id="panel-switch" data-collapsed="false">
                     <div class="stats-panel-header" onclick="togglePanel('panel-switch')">
@@ -179,7 +192,7 @@
             <div id="restSettingsView" class="rest-settings-view view-panel" role="tabpanel" aria-labelledby="restSettingsViewButton" hidden>
                 <div class="rest-settings-card">
                     <h2>自由時間の増減設定</h2>
-                    <p class="settings-help">各モードの経過時間に応じて、自由時間の権利をどれだけ増減させるか設定します。</p>
+                    <p class="settings-help">各モードの経過時間に応じて、自由時間の権利をどれだけ増減させるか設定します。経過秒には小数も使えます。0にすると、そのモードの増減は停止します。</p>
                     <div class="rest-settings-columns">
                         <section class="rest-settings-group" aria-labelledby="dailyRestSettingsTitle">
                             <h3 id="dailyRestSettingsTitle">日常</h3>
@@ -197,6 +210,14 @@
                         </section>
                     </div>
                     <button type="button" class="btn-settings-reset" onclick="resetRestSettings()">初期設定に戻す</button>
+                </div>
+            </div>
+            <div id="currencyView" class="rest-settings-view view-panel" role="tabpanel" aria-labelledby="currencyViewButton" hidden>
+                <div class="rest-settings-card">
+                    <h2>通貨設定</h2>
+                    <p class="settings-help">残自由時間をポイントに換算します。レートを変えると残高全体に反映され、自由時間は変わりません。</p>
+                    <label>休憩1秒あたり <input id="currencyRate" type="number" min="0" step="any" inputmode="decimal" required> P</label>
+                    <p id="currencyExample"></p>
                 </div>
             </div>
             <div id="bonusSettingsView" class="rest-settings-view view-panel" role="tabpanel" aria-labelledby="bonusSettingsViewButton" hidden>
@@ -228,6 +249,6 @@
             </div>
         </section>
     </div>
-    <script src="./js/app.js?v=3.3.13" defer></script>
+    <script src="./js/app.js?v=3.3.14" defer></script>
 </body>
 </html>
