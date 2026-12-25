@@ -1,0 +1,4861 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8" />
+    <title>プライベート用タイマー v3.0</title>
+    <meta name="theme-color" content="#007bff">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+body {
+    font-family: Arial, sans-serif;
+    background: #2c2c34;
+    color: #f0f0f0;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    margin: 0;
+    padding: 1rem 2rem;
+    box-sizing: border-box;
+}
+
+.main {
+    width: 100%;
+    max-width: 1500px;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    gap: 0.8rem;
+}
+
+/* ボタンとテキストを横並び（50%/50%） */
+.top-row {
+    width: 100%;
+    display: flex;
+    gap: 0.8rem;
+    align-items: flex-start;
+    flex: 0 0 auto;
+}
+
+    .top-row .controls {
+        flex: 1 1 0;
+        margin-bottom: 0;
+    }
+
+    .top-row .stats {
+        flex: 1 1 0;
+        margin: 0;
+    }
+
+@media (max-width: 1100px) {
+    .top-row {
+        flex-direction: column;
+    }
+}
+
+/* 折りたたみカード（共通） */
+.category {
+    width: 100%;
+    background: #3a3a44;
+    border-radius: 10px;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.3);
+    margin-bottom: 0.6rem;
+    position: relative;
+    overflow: visible;
+}
+
+.category-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.7rem 0.9rem;
+    cursor: pointer;
+    user-select: none;
+    background: #444;
+}
+
+.category-title {
+    font-size: 0.95rem;
+    opacity: 0.95;
+}
+
+.category-heading {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.work-help {
+    position: relative;
+    display: inline-flex;
+}
+
+.controls .work-help-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    min-width: 1.25rem;
+    margin: 0;
+    padding: 0;
+    border: 1px solid #c9c9d1;
+    border-radius: 50%;
+    background: transparent;
+    color: #f0f0f0;
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 1;
+    box-shadow: none;
+}
+
+.controls .work-help-icon:hover,
+.controls .work-help-icon:focus-visible {
+    border-color: #fff;
+    background: #5b5b67;
+    outline: none;
+}
+
+.work-help-tooltip {
+    position: absolute;
+    z-index: 10;
+    top: calc(100% + 0.65rem);
+    left: 50%;
+    width: max-content;
+    max-width: min(28rem, calc(100vw - 4rem));
+    padding: 0.65rem 0.8rem;
+    border: 1px solid #686875;
+    border-radius: 7px;
+    background: #202027;
+    color: #f0f0f0;
+    font-size: 0.82rem;
+    font-weight: 400;
+    line-height: 1.6;
+    white-space: normal;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+    opacity: 0;
+    visibility: hidden;
+    transform: translate(-1.3rem, -0.2rem);
+    transition: opacity 0.15s, transform 0.15s, visibility 0.15s;
+    pointer-events: none;
+}
+
+.work-help-tooltip::before {
+    content: "";
+    position: absolute;
+    bottom: 100%;
+    left: 1rem;
+    border: 0.4rem solid transparent;
+    border-bottom-color: #686875;
+}
+
+.work-help:hover .work-help-tooltip,
+.work-help:focus-within .work-help-tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-1.3rem, 0);
+}
+
+.category-arrow {
+    font-size: 0.95rem;
+    opacity: 0.9;
+    transition: transform 0.2s;
+}
+
+.category[data-collapsed="true"] .category-arrow {
+    transform: rotate(-90deg);
+}
+
+.category-body {
+    padding: 0.6rem 0.6rem 0.75rem;
+}
+
+.category[data-collapsed="true"] .category-body {
+    display: none;
+}
+
+/* ボタン領域 */
+.controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+}
+
+    .controls button {
+        margin: 0.25rem 0.35rem;
+        padding: 0.55rem 1.4rem;
+        font-size: 0.95rem;
+        min-width: 0;
+        border: none;
+        border-radius: 10px;
+        color: #fff;
+        cursor: pointer;
+        box-shadow: 0 3px 6px rgba(0,0,0,0.3);
+        transition: filter 0.2s, transform 0.05s, background 0.2s;
+        white-space: nowrap;
+    }
+
+        .controls button:active {
+            transform: translateY(1px);
+        }
+
+/* 日常ボタンの固定レイアウト */
+.draw-row {
+    width: 100%;
+    display: grid;
+    gap: 0.35rem;
+    margin-bottom: 0.35rem;
+}
+
+    .draw-row.row3 {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .draw-row.row4 {
+        grid-template-columns: repeat(4, 1fr);
+    }
+
+    .draw-row:last-child {
+        margin-bottom: 0;
+    }
+
+@media (max-width: 680px) {
+    .draw-row.row3 {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .draw-row.row4 {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+/* 作業用のボタン群は4列×2行 */
+.controls-group {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: center;
+    width: 100%;
+    gap: 0.35rem;
+}
+
+@media (max-width: 680px) {
+    .controls-group {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.btn-work {
+    background: #2563eb;
+}
+
+    .btn-work:hover {
+        filter: brightness(0.9);
+    }
+
+.btn-work-strict {
+    background: #b91c1c;
+}
+
+.btn-work-focused {
+    background: #2563eb;
+}
+
+.btn-work-relaxed {
+    background: #7c3aed;
+}
+
+.settings-help {
+    margin: 0 0 0.65rem;
+    color: #d7d7dc;
+    font-size: 0.82rem;
+    line-height: 1.5;
+}
+
+.rest-settings-columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.rest-settings-group {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #555561;
+    border-radius: 8px;
+    background: #34343d;
+}
+
+.rest-settings-group h3 {
+    margin: 0;
+    padding: 0.65rem;
+    border-bottom: 1px solid #555561;
+    background: #44444f;
+    font-size: 0.9rem;
+}
+
+.rest-settings-header,
+.rest-setting-row {
+    display: grid;
+    grid-template-columns: minmax(10.5rem, 18rem) 6rem 7rem 6rem;
+    column-gap: 0.75rem;
+    align-items: center;
+    justify-content: start;
+}
+
+.bonus-settings-header,
+.bonus-setting-row {
+    display: grid;
+    grid-template-columns: minmax(9rem, 1fr) repeat(2, minmax(6rem, 9rem)) 3.5rem;
+    column-gap: 0.75rem;
+    align-items: center;
+}
+
+.bonus-settings-card {
+    max-width: 48rem;
+}
+
+.bonus-settings-header {
+    padding: 0.35rem 0.65rem;
+    color: #bfc2ca;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.bonus-settings-header span:not(:first-child) {
+    text-align: center;
+}
+
+.bonus-setting-row {
+    min-height: 2.75rem;
+    padding: 0.35rem 0.65rem;
+    border-top: 1px solid #555561;
+}
+
+.bonus-setting-row:nth-child(odd) {
+    background: rgba(255, 255, 255, 0.025);
+}
+
+.bonus-setting-row input {
+    width: 100%;
+    height: 2rem;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 0.3rem 0.5rem;
+    border: 1px solid #686875;
+    border-radius: 5px;
+    background: #24242c;
+    color: #fff;
+    font: inherit;
+    text-align: right;
+}
+
+.bonus-setting-row input:focus {
+    border-color: #60a5fa;
+    outline: 2px solid rgba(96, 165, 250, 0.3);
+    outline-offset: 1px;
+}
+
+.rest-settings-header {
+    padding: 0.35rem 0.65rem;
+    color: #bfc2ca;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.rest-settings-header span:not(:first-child) {
+    text-align: center;
+}
+
+.rest-settings {
+    max-height: 15rem;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+}
+
+.rest-setting-row {
+    min-height: 2.75rem;
+    padding: 0.35rem 0.65rem;
+    border-top: 1px solid #555561;
+}
+
+.rest-setting-row:nth-child(odd) {
+    background: rgba(255, 255, 255, 0.025);
+}
+
+.rest-setting-label {
+    font-size: 0.84rem;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.rest-setting-row input,
+.rest-setting-row select {
+    width: 100%;
+    height: 2rem;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 0.3rem 0.5rem;
+    border: 1px solid #686875;
+    border-radius: 5px;
+    background: #24242c;
+    color: #fff;
+    font: inherit;
+}
+
+.rest-setting-row input {
+    text-align: right;
+}
+
+.rest-setting-row input:focus,
+.rest-setting-row select:focus {
+    border-color: #60a5fa;
+    outline: 2px solid rgba(96, 165, 250, 0.3);
+    outline-offset: 1px;
+}
+
+.btn-settings-reset {
+    display: block;
+    margin: 0.75rem 0.35rem 0.1rem auto;
+    padding: 0.45rem 0.8rem;
+    border: none;
+    border-radius: 7px;
+    background: #6c757d;
+    color: #fff;
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.82rem;
+}
+
+.btn-settings-reset:hover {
+    background: #5a6268;
+}
+
+@media (max-width: 680px) {
+    .rest-settings-columns {
+        grid-template-columns: 1fr;
+    }
+
+    .rest-settings-header,
+    .rest-setting-row {
+        grid-template-columns: minmax(6.5rem, 1.4fr) repeat(3, minmax(4rem, 1fr));
+        gap: 0.25rem;
+    }
+
+    .bonus-settings-header,
+    .bonus-setting-row {
+        grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr)) 2.7rem;
+        gap: 0.25rem;
+        padding-right: 0;
+        padding-left: 0;
+    }
+
+    .rest-settings-header {
+        padding-right: 0;
+        padding-left: 0;
+        font-size: 0.68rem;
+    }
+
+    .rest-setting-row {
+        padding-right: 0;
+        padding-left: 0;
+    }
+
+    .rest-setting-label {
+        font-size: 0.78rem;
+    }
+}
+
+/* 日常ボタン */
+.btn-game {
+    background: #22c55e;
+}
+
+.btn-outing {
+    background: #14b8a6;
+}
+
+.btn-video {
+    background: #a21caf;
+}
+
+.btn-exercise {
+    background: #84cc16;
+}
+
+.btn-development {
+    background: #06b6d4;
+}
+
+.btn-chores {
+    background: #d97706;
+}
+
+.btn-job {
+    background: #60a5fa;
+}
+
+.btn-secret {
+    background: #9ca3af;
+}
+
+.btn-meal {
+    background: #f43f5e;
+}
+
+.btn-reflection {
+    background: #be123c;
+}
+
+    .btn-game:hover,
+    .btn-outing:hover,
+    .btn-video:hover,
+    .btn-exercise:hover,
+    .btn-development:hover,
+    .btn-chores:hover,
+    .btn-job:hover,
+    .btn-secret:hover,
+    .btn-meal:hover,
+    .btn-reflection:hover {
+        filter: brightness(0.9);
+    }
+
+/* その他ボタン（作業用） */
+.btn-pause {
+    background: #6c757d;
+}
+
+.btn-away {
+    background: #ff9800;
+}
+
+.btn-log {
+    background: #17a2b8;
+}
+
+.btn-reset {
+    background: #dc3545;
+}
+
+.btn-pause:hover {
+    background: #5a6268;
+}
+
+.btn-away:hover {
+    background: #e68900;
+}
+
+.btn-log:hover {
+    background: #138496;
+}
+
+/* 睡眠ボタン */
+.btn-sleep {
+    background: #8b5cf6;
+}
+
+    .btn-sleep:hover {
+        filter: brightness(0.9);
+    }
+
+.btn-reset:hover {
+    background: #c82333;
+}
+
+/* 基本作業時間と総合時間を横並びにする */
+.stats {
+    display: flex;
+    align-items: flex-start;
+    width: 100%;
+    gap: 0.8rem;
+}
+
+.stats-panel {
+    flex: 1 1 0;
+    min-width: 0;
+    background: #3a3a44;
+    border-radius: 10px;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.3);
+    overflow: hidden;
+}
+
+.stats-panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.7rem 0.9rem;
+    cursor: pointer;
+    user-select: none;
+    background: #444;
+    gap: 0.6rem;
+}
+
+.stats-panel-title {
+    font-size: 0.95rem;
+    opacity: 0.95;
+    flex: 1 1 auto;
+}
+
+.stats-period-switch {
+    display: inline-flex;
+    padding: 0.15rem;
+    border-radius: 7px;
+    background: #303038;
+}
+
+.stats-period-switch button {
+    padding: 0.25rem 0.6rem;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: #cfcfd5;
+    font-size: 0.78rem;
+    cursor: pointer;
+}
+
+.stats-period-switch button.active {
+    background: #2563eb;
+    color: #fff;
+    font-weight: 700;
+}
+
+.stats-period-switch button:focus-visible {
+    outline: 2px solid #93c5fd;
+    outline-offset: 1px;
+}
+
+.stats-panel-arrow {
+    transition: transform 0.2s;
+    opacity: 0.9;
+}
+
+.stats-panel[data-collapsed="true"] .stats-panel-arrow {
+    transform: rotate(-90deg);
+}
+
+.stats-panel-body {
+    padding: 0.7rem 0.9rem 0.8rem;
+    text-align: left;
+    font-size: 0.95rem;
+}
+
+.stats-panel[data-collapsed="true"] .stats-panel-body {
+    display: none;
+}
+
+.stats-panel-body > div {
+    margin: 0.25rem 0;
+}
+
+
+/* テーブル（残り高さを使ってスクロール） */
+.table-container {
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+}
+
+/* ログ / タイムスケジュール表示 */
+.history-section {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.log-view {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    flex-direction: column;
+    gap: 0.8rem;
+}
+
+.view-switcher {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 0.3rem;
+    padding: 0.25rem;
+    align-self: flex-start;
+    border-radius: 9px;
+    background: #202027;
+    overflow-x: auto;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.history-toolbar {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.toolbar-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.4rem;
+}
+
+.toolbar-action {
+    flex: 0 0 auto;
+    min-width: 6rem;
+    padding: 0.45rem 1.1rem;
+    border: none;
+    border-radius: 7px;
+    color: #fff;
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.3);
+}
+
+@media (max-width: 680px) {
+    .history-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .toolbar-actions {
+        justify-content: flex-end;
+    }
+}
+
+.view-switch,
+.segmented-control button,
+.schedule-nav-button,
+.schedule-today-button {
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    color: #cfd1d8;
+    cursor: pointer;
+    font: inherit;
+}
+
+.view-switch {
+    padding: 0.45rem 1.1rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+.view-switch.active,
+.segmented-control button.active {
+    border-color: #4c83db;
+    background: #2563eb;
+    color: #fff;
+}
+
+.view-panel[hidden] {
+    display: none;
+}
+
+.rest-settings-view {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+}
+
+.rest-settings-card {
+    padding: 1rem;
+    border-radius: 10px;
+    background: #3a3a44;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.3);
+}
+
+.rest-settings-card h2 {
+    margin: 0 0 0.55rem;
+    font-size: 1rem;
+}
+
+.rest-settings-view .rest-settings {
+    max-height: none;
+}
+
+.schedule-view {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 0.75rem;
+    border-radius: 10px;
+    background: #35353f;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.3);
+}
+
+.schedule-toolbar,
+.schedule-navigation,
+.schedule-options,
+.segmented-control {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.schedule-toolbar {
+    justify-content: space-between;
+    flex-wrap: wrap;
+}
+
+.schedule-navigation input {
+    height: 2rem;
+    padding: 0 0.55rem;
+    border: 1px solid #62626f;
+    border-radius: 6px;
+    color: #fff;
+    background: #24242c;
+    color-scheme: dark;
+}
+
+.schedule-date-title {
+    margin-left: 0.25rem;
+    white-space: nowrap;
+}
+
+.schedule-nav-button,
+.schedule-today-button,
+.segmented-control button {
+    min-height: 2rem;
+    padding: 0.3rem 0.7rem;
+    background: #484854;
+}
+
+.schedule-nav-button {
+    min-width: 2rem;
+    padding: 0;
+    font-size: 1.35rem;
+}
+
+.segmented-control {
+    gap: 2px;
+    padding: 2px;
+    border-radius: 8px;
+    background: #24242c;
+}
+
+.segmented-control button {
+    background: transparent;
+    font-size: 0.8rem;
+}
+
+.schedule-summary {
+    display: flex;
+    gap: 0.4rem;
+    overflow-x: auto;
+    padding-bottom: 0.15rem;
+}
+
+.summary-item {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.55rem;
+    border-left: 4px solid var(--event-color);
+    border-radius: 5px;
+    background: #292931;
+    font-size: 0.78rem;
+}
+
+.summary-item strong {
+    font-variant-numeric: tabular-nums;
+}
+
+.schedule-empty {
+    padding: 0.5rem;
+    color: #b8bac2;
+    font-size: 0.85rem;
+}
+
+.schedule-grid-scroll {
+    flex: 1 1 auto;
+    min-height: 12rem;
+    overflow: auto;
+    border: 1px solid #555561;
+    border-radius: 7px;
+    background: #292931;
+}
+
+.schedule-grid {
+    --slot-height: 18px;
+    --slot-minutes: 30;
+    --hour-height: 36px;
+    display: grid;
+    grid-template-columns: 4rem repeat(var(--day-count), minmax(8rem, 1fr));
+    min-width: calc(4rem + var(--day-count) * 8rem);
+}
+
+.schedule-corner,
+.schedule-day-header {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    height: 2.7rem;
+    box-sizing: border-box;
+    border-right: 1px solid #555561;
+    border-bottom: 1px solid #666672;
+    background: #41414c;
+}
+
+.schedule-corner {
+    left: 0;
+    z-index: 6;
+}
+
+.schedule-day-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.schedule-day-header.today {
+    color: #93c5fd;
+}
+
+.schedule-time-axis,
+.schedule-day-column {
+    position: relative;
+    height: calc(1440 / var(--slot-minutes) * var(--slot-height));
+}
+
+.schedule-time-axis {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    border-right: 1px solid #666672;
+    background: #303039;
+}
+
+.schedule-time-label {
+    position: absolute;
+    right: 0.45rem;
+    transform: translateY(-50%);
+    color: #aeb1bb;
+    font-size: 0.7rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.schedule-time-label:first-child {
+    transform: none;
+}
+
+.schedule-day-column {
+    border-right: 1px solid #555561;
+}
+
+.schedule-day-column::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background-image:
+        repeating-linear-gradient(to bottom, #6a6a76 0, #6a6a76 2px, transparent 2px, transparent var(--hour-height)),
+        repeating-linear-gradient(to bottom, #4c4c58 0, #4c4c58 1px, transparent 1px, transparent var(--slot-height));
+}
+
+.schedule-day-column.today {
+    background-color: rgba(37, 99, 235, 0.06);
+}
+
+.schedule-event {
+    position: absolute;
+    right: 3px;
+    left: 3px;
+    z-index: 2;
+    min-height: 3px;
+    overflow: hidden;
+    box-sizing: border-box;
+    padding: 2px 4px;
+    border-left: 4px solid var(--event-color);
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--event-color) 35%, #24242c);
+    color: #fff;
+    font-size: 0.68rem;
+    line-height: 1.25;
+}
+
+.schedule-event-time {
+    display: block;
+    opacity: 0.85;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 680px) {
+    .schedule-toolbar,
+    .schedule-options {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .schedule-toolbar {
+        flex-wrap: nowrap;
+    }
+
+    .schedule-navigation,
+    .segmented-control {
+        justify-content: center;
+    }
+
+    .schedule-navigation input {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+    background: #3a3a44;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.3);
+    font-size: 0.9rem;
+}
+
+th, td {
+    border: 1px solid #555;
+    padding: 2px 4px;
+    text-align: center;
+    word-wrap: break-word;
+    line-height: 1.2;
+}
+
+th {
+    background: #444;
+}
+
+tr:nth-child(even) td {
+    background: #2f2f38;
+}
+
+/* 行全体ではなく、開始日付と終了日付のセルだけを日付別に色分け */
+#logTable tbody td.log-date-cell {
+    background: var(--date-color);
+}
+
+#logTable td.log-date-cell input.date-edit {
+    background: rgba(20, 20, 25, 0.55);
+    border-color: rgba(255, 255, 255, 0.25);
+}
+
+textarea.important-note {
+    width: 100%;
+    min-height: 2.2em;
+    resize: vertical;
+    background: #1e1e1e;
+    color: #fff;
+    border: none;
+    padding: 4px;
+    font-size: 0.85rem;
+    font-family: inherit;
+    box-sizing: border-box;
+}
+
+textarea.important-note {
+    max-width: 200px;
+}
+
+.btn-delete {
+    background: #dc3545;
+    border: none;
+    color: #fff;
+    padding: 0.3rem 0.6rem;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 0.8rem;
+}
+
+.btn-add-row {
+    background: #2563eb;
+    border: none;
+    color: #fff;
+    padding: 0.3rem 0.5rem;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 0.8rem;
+}
+
+.btn-add-row:hover {
+    background: #1d4ed8;
+}
+
+.btn-add-row:focus-visible,
+.btn-delete:focus-visible {
+    outline: 2px solid #93c5fd;
+    outline-offset: 2px;
+}
+
+    .btn-delete:hover {
+        background: #c82333;
+    }
+
+.log-action-buttons {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.25rem;
+    white-space: nowrap;
+}
+
+.drag-handle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #495057;
+    color: #fff;
+    width: 1.8rem;
+    height: 1.8rem;
+    border-radius: 5px;
+    cursor: grab;
+    font-size: 1rem;
+    user-select: none;
+}
+
+.drag-handle:hover:not(.disabled) {
+    background: #343a40;
+}
+
+.drag-handle:active:not(.disabled) {
+    cursor: grabbing;
+}
+
+.drag-handle.disabled {
+    cursor: not-allowed;
+    opacity: 0.35;
+}
+
+#logTable tbody tr.dragging {
+    opacity: 0.4;
+}
+
+#logTable tbody tr.drag-over td {
+    border-top: 2px solid #60a5fa;
+    background: #35435b;
+}
+
+.col-index {
+    width: 40px;
+}
+
+.col-start-date {
+    width: 140px;
+}
+
+.col-end-date {
+    width: 140px;
+}
+
+.col-type {
+    width: 120px;
+}
+
+.log-type-select {
+    width: 100%;
+    min-width: 6.5rem;
+    padding: 0.3rem 1.7rem 0.3rem 0.45rem;
+    color: #fff;
+    background: #1e1e1e;
+    border: 1px solid #666;
+    border-radius: 4px;
+    font: inherit;
+    cursor: pointer;
+}
+
+.log-type-select:focus {
+    outline: 2px solid #60a5fa;
+    outline-offset: 1px;
+}
+
+.col-start {
+    width: 90px;
+}
+
+.col-end {
+    width: 90px;
+}
+
+.col-total {
+    width: 90px;
+}
+
+.col-important {
+    width: 200px;
+    min-width: 200px;
+    max-width: 200px;
+}
+
+.col-action {
+    width: 260px;
+    min-width: 260px;
+}
+
+input.time-edit {
+    width: 100%;
+    max-width: 70px;
+    height: 20px;
+    font-size: 0.8rem;
+    text-align: center;
+    padding: 0;
+    margin: 0;
+    line-height: 1;
+    background: #1e1e1e;
+    color: #fff;
+    border: 1px solid #555;
+    border-radius: 3px;
+    box-sizing: border-box;
+}
+
+input.date-edit {
+    width: 100px;
+    flex: 0 0 100px;
+    max-width: 100px;
+    height: 20px;
+    font-size: 0.8rem;
+    text-align: center;
+    padding: 0;
+    margin: 0;
+    line-height: 1;
+    background: #1e1e1e;
+    color: #fff;
+    border: 1px solid #555;
+    border-radius: 3px;
+    box-sizing: border-box;
+}
+
+.date-editor {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    white-space: nowrap;
+}
+
+.date-weekday {
+    min-width: 1.7rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-align: left;
+}
+
+.date-weekday.weekday {
+    color: #facc15;
+}
+
+.date-weekday.saturday {
+    color: #60a5fa;
+}
+
+.date-weekday.sunday {
+    color: #fb7185;
+}
+
+.date-weekday.empty {
+    visibility: hidden;
+}
+
+/* スケジュール設定 */
+#scheduleRoot { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; min-height: 0; box-sizing: border-box; overflow: hidden; }
+#scheduleRoot button, #scheduleRoot select, #scheduleRoot input[type="date"], #scheduleRoot input[type="time"] {
+    background: #252530; color: #f0f0f0; border: 1px solid #737386;
+    border-radius: 6px; padding: .5rem; font: inherit;
+}
+#scheduleRoot button { cursor: pointer; }
+#scheduleRoot button:hover { background: #494960; }
+#scheduleRoot button:focus-visible { outline: 2px solid #a5b4fc; outline-offset: 2px; }
+#scheduleRoot .schedule-toolbar { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; }
+#schedulePanel { display: flex; flex: 1 1 auto; min-height: 0; flex-direction: column; gap: .35rem; background: #3a3a44; border-radius: 10px; padding: .6rem .75rem; overflow: hidden; box-sizing: border-box; }
+#schedulePanel p, #scheduleDialog p { font-size: .85rem; line-height: 1.6; }
+#scheduleRoot .schedule-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; grid-template-rows: 28px repeat(6, minmax(0, 1fr)); flex: 1 1 0; min-height: 0; }
+#scheduleRoot .schedule-day { display: flex; flex-direction: column; justify-content: flex-start; min-height: 0; text-align: left; overflow-wrap: anywhere; overflow: auto; }
+#scheduleRoot .is-today { border-color: #a5b4fc; box-shadow: inset 0 0 0 1px #a5b4fc; }
+#scheduleRoot .schedule-item { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; padding: .7rem 0; border-top: 1px solid #666; }
+#scheduleRoot .schedule-item label { flex: 1; min-width: 180px; line-height: 1.8; }
+#scheduleDialog { background: #33333f; color: #f0f0f0; border: 1px solid #737386; border-radius: 12px; width: min(540px, 85vw); max-height: 85vh; overflow: auto; }
+#scheduleDialog::backdrop { background: #0009; }
+#scheduleDialog h2 { font-size: 1.15rem; }
+#scheduleDialog fieldset { border: 1px solid #737386; border-radius: 6px; margin: 1rem 0; }
+#scheduleDays label { display: inline-block; margin: .35rem; }
+#scheduleError { color: #ffb3b3; }
+#scheduleMessage:empty { display: none; }
+@media (max-width: 680px) {
+    #schedulePanel { padding: .6rem; }
+}
+
+.automation-view { display: grid; grid-template-rows: minmax(0, 1fr); flex: 1 1 0; min-width: 0; min-height: 0; overflow: hidden; }
+#scheduleRoot .schedule-day-number { display: block; flex: 0 0 auto; width: 100%; box-sizing: border-box; text-align: center; padding-bottom: .4rem; border-bottom: 1px solid #737386; }
+#scheduleRoot .schedule-day-detail { display: block; flex: 0 0 auto; padding-top: .35rem; margin-top: .35rem; font-size: .78rem; line-height: 1.6; }
+#scheduleRoot .schedule-day-detail span { display: block; }
+
+#scheduleCalendarView { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto; flex: 1 1 0; min-width: 0; min-height: 0; gap: .35rem; overflow: hidden; }
+#scheduleRegisteredView { display: flex; flex: 1 1 auto; min-height: 0; flex-direction: column; }
+#scheduleRoot [hidden] { display: none; }
+#scheduleList { flex: 1 1 auto; min-height: 0; overflow: auto; }
+#scheduleRoot .schedule-toolbar { flex: 0 0 auto; justify-content: flex-start; gap: .4rem; }
+#scheduleRoot .schedule-toolbar button[aria-pressed="true"] { background: #2563eb; border-color: #4c83db; }
+#scheduleRoot .schedule-day-detail + .schedule-day-detail { border-top: 1px solid #737386; }
+#schedulePanel > p { flex: 0 0 auto; margin: 0; }
+
+#scheduleDialog .schedule-toolbar button[aria-pressed="true"] { background: #2563eb; border-color: #4c83db; }
+#scheduleExistingPicker { margin-top: .8rem; }
+#scheduleExisting { max-width: 100%; }
+#scheduleDeleteControls { margin: 1rem 0; padding: .8rem; border: 1px solid #b87171; border-radius: 6px; }
+#scheduleRoot button:disabled { opacity: .5; cursor: default; }
+
+#scheduleRoot .schedule-exclusions { display: block; color: #cfd1d8; font-size: .8rem; }
+
+/* Holiday colors also override weekend colors when a public holiday falls on a weekend. */
+#scheduleRoot .is-weekday { background: #252530; }
+#scheduleRoot .is-weekend { background: #233b55; border-color: #6c9ac7; }
+#scheduleRoot .is-holiday { background: #542c40; border-color: #d18ca9; }
+#scheduleRoot .is-weekend .schedule-day-number { color: #b5d9ff; }
+#scheduleRoot .is-holiday .schedule-day-number { color: #ffc6df; }
+#scheduleRoot .is-today { border-color: #a5b4fc; box-shadow: inset 0 0 0 1px #a5b4fc; }
+#scheduleRoot .schedule-holiday-name { display: block; font-size: .75rem; line-height: 1.4; }
+.schedule-day-legend { display: flex; flex: 0 0 auto; gap: .3rem 1rem; flex-wrap: wrap; font-size: .75rem; line-height: 1.3; }
+.schedule-day-legend span::before { content: ''; display: inline-block; width: .8rem; height: .8rem; margin-right: .4rem; border: 1px solid #aaa; border-radius: 3px; }
+.legend-weekday::before { background: #252530; }
+.legend-weekend::before { background: #233b55; }
+.legend-holiday::before { background: #542c40; }
+
+/* Reserve header/footer space first; the month grid divides the remaining height. */
+#schedulePanel > p { font-size: .78rem; line-height: 1.4; }
+#schedulePanel .schedule-toolbar button { min-height: 30px; padding: .25rem .6rem; font-size: .85rem; line-height: 1.2; box-sizing: border-box; }
+#scheduleRoot .schedule-month-navigation { display: grid; grid-template-columns: 30px minmax(8rem, 11rem) 30px auto; justify-content: start; align-items: center; }
+#scheduleRoot .schedule-month-navigation button { height: 30px; min-height: 0; padding: .2rem; }
+#scheduleMonth { text-align: center; font-size: .9rem; }
+#scheduleToday { margin-left: .3rem; min-width: 3rem; }
+#scheduleRoot .schedule-weekday { padding: .2rem; font-size: .8rem; line-height: 1; }
+#scheduleRoot .schedule-day { padding: .2rem .35rem; line-height: 1.25; box-sizing: border-box; }
+#scheduleRoot .schedule-day-number { height: 1.7rem; min-height: 1.7rem; padding-bottom: .2rem; font-size: .78rem; line-height: 1; }
+#scheduleRoot .schedule-holiday-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .65rem; line-height: 1.05; }
+#scheduleRoot .schedule-day-detail { margin-top: .15rem; padding-top: .1rem; font-size: .7rem; line-height: 1.3; }
+#scheduleCalendarView .schedule-calendar-help { flex: 0 0 auto; margin: 0; font-size: .75rem; line-height: 1.4; }
+#scheduleMessage { flex: 0 0 auto; margin: .25rem 0 0; font-size: .75rem; line-height: 1.3; }
+#scheduleHolidayCoverage { flex: 0 0 auto; margin: 0; }
+@media (max-width: 680px) {
+    #schedulePanel { padding: .4rem; }
+    #scheduleRoot .schedule-day { padding: .2rem; }
+    #scheduleRoot .schedule-day-detail { font-size: .65rem; }
+    #scheduleRoot .schedule-month-navigation { grid-template-columns: 30px minmax(6rem, 9rem) 30px auto; }
+}
+
+
+#scheduleCalendarView .schedule-month-navigation { grid-row: 1; }
+#scheduleCalendarView .schedule-day-legend { grid-row: 2; }
+#scheduleCalendarView #scheduleHolidayCoverage { grid-row: 3; }
+#scheduleCalendarView .schedule-calendar { grid-row: 4; }
+#scheduleCalendarView .schedule-calendar-help { grid-row: 5; }
+
+/* Next-month dates remain interactive, with a neutral palette even on holidays. */
+#scheduleRoot .schedule-day.is-next-month { background: #303038; border-color: #62626e; color: #b9b9c4; }
+#scheduleRoot .schedule-day.is-next-month .schedule-day-number { color: #b9b9c4; border-color: #62626e; }
+#scheduleRoot .schedule-day.is-next-month:hover { background: #41414c; }
+
+.bonus-setting-row .bonus-name-input { text-align: left; }
+.bonus-setting-row .btn-delete { min-width: 0; padding: .4rem .3rem; }
+
+.notification-settings-card { max-width: 44rem; }
+.notification-enabled, .notification-interval { display: flex; align-items: center; gap: .6rem; margin: 1rem 0; }
+.notification-interval input { width: 6rem; min-width: 0; padding: .4rem; border: 1px solid #686875; border-radius: 5px; background: #24242c; color: #fff; font: inherit; }
+#notificationPermissionButton[hidden] { display: none; }
+
+</style>
+</head>
+<body>
+    <div class="main">
+        <section class="history-section" aria-label="作業履歴">
+            <div class="history-toolbar">
+                <div class="view-switcher" role="tablist" aria-label="表示モード">
+                    <button type="button" id="logViewButton" class="view-switch active" role="tab" aria-selected="true" aria-controls="logView" onclick="switchMainView('log')">ログ一覧</button>
+                    <button type="button" id="scheduleViewButton" class="view-switch" role="tab" aria-selected="false" aria-controls="scheduleView" onclick="switchMainView('schedule')">タイムスケジュール</button>
+                    <button type="button" id="automationViewButton" class="view-switch" role="tab" aria-selected="false" aria-controls="automationView" onclick="switchMainView('automation')">スケジュール設定</button>
+                    <button type="button" id="restSettingsViewButton" class="view-switch" role="tab" aria-selected="false" aria-controls="restSettingsView" onclick="switchMainView('restSettings')">自由時間の増減設定</button>
+                    <button type="button" id="bonusSettingsViewButton" class="view-switch" role="tab" aria-selected="false" aria-controls="bonusSettingsView" onclick="switchMainView('bonusSettings')">ボーナス時間の設定</button>
+                    <button type="button" id="notificationSettingsViewButton" class="view-switch" role="tab" aria-selected="false" aria-controls="notificationSettingsView" onclick="switchMainView('notificationSettings')">通知設定</button>
+                </div>
+                <div class="toolbar-actions" aria-label="ログ操作">
+                    <button type="button" class="btn-log toolbar-action" onclick="exportCSV()">CSV出力</button>
+                    <button type="button" class="btn-log toolbar-action" onclick="triggerCSVImport()">CSV読込</button>
+                    <button type="button" class="btn-reset toolbar-action" onclick="resetTimer()">リセット</button>
+                    <input type="file" id="csvImportInput" accept=".csv,text/csv" hidden>
+                </div>
+            </div>
+            <div id="logView" class="log-view view-panel" role="tabpanel" aria-labelledby="logViewButton">
+                <div class="top-row">
+            <div class="controls">
+                <!-- 日常 -->
+                <div class="category" id="cat-daily" data-collapsed="false">
+                    <div class="category-header" onclick="toggleCategory('cat-daily')">
+                        <span class="category-title">日常</span>
+                        <span class="category-arrow">▼</span>
+                    </div>
+                    <div class="category-body">
+                        <div class="draw-row row4">
+                            <button class="btn-game" onclick="startDaily('game','ゲーム')">ゲーム</button>
+                            <button class="btn-outing" onclick="startDaily('outing','お出かけ')">お出かけ</button>
+                            <button class="btn-video" onclick="startDaily('video','動画視聴')">動画視聴</button>
+                            <button class="btn-job" onclick="startDaily('job','お仕事')">お仕事</button>
+                        </div>
+                        <div class="draw-row row4">
+                            <button class="btn-secret" onclick="startDaily('secret','秘密')">秘密</button>
+                            <button class="btn-sleep" onclick="startDaily('sleep','睡眠')">睡眠</button>
+                            <button class="btn-meal" onclick="startDaily('meal','食事・風呂')">食事・風呂</button>
+                            <button class="btn-reflection" onclick="startDaily('reflection','懺悔・反省')">懺悔・反省</button>
+                        </div>
+                    </div>
+                </div>
+                <!-- 作業用 -->
+                <div class="category" id="cat-work" data-collapsed="false">
+                    <div class="category-header" onclick="toggleCategory('cat-work')">
+                        <span class="category-heading">
+                            <span class="category-title">作業用</span>
+                            <span class="work-help">
+                                <button type="button" class="work-help-icon" aria-label="作業モードの説明" aria-describedby="workHelpTooltip" onclick="event.stopPropagation()">?</button>
+                                <span id="workHelpTooltip" class="work-help-tooltip" role="tooltip">
+                                    <strong>ガチガチ集中作業</strong>：何も聞かない<br>
+                                    <strong>集中作業</strong>：音楽のみ聞いてよし<br>
+                                    <strong>まったり作業</strong>：音楽も聞いてよし、何か配信を見てもよし
+                                </span>
+                            </span>
+                        </span>
+                        <span class="category-arrow">▼</span>
+                    </div>
+                    <div class="category-body">
+                        <div class="controls-group">
+                            <button class="btn-work btn-work-strict" onclick="startCategoryWork('strict','ガチガチ集中作業')">ガチガチ集中作業</button>
+                            <button class="btn-work btn-work-focused" onclick="startCategoryWork('focused','集中作業')">集中作業</button>
+                            <button class="btn-work btn-work-relaxed" onclick="startCategoryWork('relaxed','まったり作業')">まったり作業</button>
+                            <button class="btn-exercise" onclick="startDaily('exercise','運動')">運動</button>
+                            <button class="btn-development" onclick="startDaily('development','開発')">開発</button>
+                            <button class="btn-chores" onclick="startDaily('chores','雑務')">雑務</button>
+                            <button class="btn-pause" onclick="pauseTimer()">一時停止</button>
+                            <button class="btn-away" onclick="startBreak()">休憩</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="stats">
+                <div class="stats-panel" id="panel-basic" data-collapsed="false">
+                    <div class="stats-panel-header" onclick="togglePanel('panel-basic')">
+                        <span class="stats-panel-title">基本作業時間</span>
+                        <span class="stats-panel-arrow">▼</span>
+                    </div>
+                    <div class="stats-panel-body">
+                        <div>状態: <span id="status">一時停止</span></div>
+                        <div>連続作業時間: <span id="contWork">00:00:00</span></div>
+                        <div>自由時間（権利）: <span id="totalFreeTimeEntitlement">00:00:00</span></div>
+                        <div>自由時間（実績）: <span id="totalFreeTimeUsed">00:00:00</span></div>
+                        <div>残自由時間: <span id="remainingFreeTime">00:00:00</span></div>
+                    </div>
+                </div>
+                <div class="stats-panel" id="panel-switch" data-collapsed="false">
+                    <div class="stats-panel-header" onclick="togglePanel('panel-switch')">
+                        <span class="stats-panel-title">総合時間</span>
+                        <div class="stats-period-switch" role="group" aria-label="総合時間の集計期間" onclick="event.stopPropagation()">
+                            <button type="button" data-stats-period="today" onclick="setStatsPeriod('today')">今日</button>
+                            <button type="button" data-stats-period="all" onclick="setStatsPeriod('all')">総合</button>
+                            <button type="button" data-stats-period="average" onclick="setStatsPeriod('average')">平均</button>
+                        </div>
+                        <span class="stats-panel-arrow">▼</span>
+                    </div>
+                    <div class="stats-panel-body">
+                        <div id="stats-daily">
+                            <div>作業時間: <span id="totalWork">00:00:00</span></div>
+                            <div>休憩時間: <span id="totalBreak">00:00:00</span></div>
+                            <div>一時停止時間: <span id="totalPaused">00:00:00</span></div>
+                            <div>ゲーム時間: <span id="totalGame">00:00:00</span></div>
+                            <div>お出かけ時間: <span id="totalOuting">00:00:00</span></div>
+                            <div>動画視聴時間: <span id="totalVideo">00:00:00</span></div>
+                            <div>運動時間: <span id="totalExercise">00:00:00</span></div>
+                            <div>開発時間: <span id="totalDevelopment">00:00:00</span></div>
+                            <div>お仕事時間: <span id="totalJob">00:00:00</span></div>
+                            <div>秘密時間: <span id="totalSecret">00:00:00</span></div>
+                            <div>睡眠時間: <span id="totalSleep">00:00:00</span></div>
+                            <div>食事・風呂時間: <span id="totalMeal">00:00:00</span></div>
+                            <div>懺悔・反省時間: <span id="totalReflection">00:00:00</span></div>
+                            <div>雑務時間: <span id="totalChores">00:00:00</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+                </div>
+                <div class="table-container">
+                <table id="logTable">
+                <thead>
+                    <tr>
+                        <th class="col-index">連番</th>
+                        <th class="col-start-date">開始日付</th>
+                        <th class="col-end-date">終了日付</th>
+                        <th class="col-type">状態</th>
+                        <th class="col-start">開始</th>
+                        <th class="col-end">終了</th>
+                        <th class="col-total">合計</th>
+                        <th class="col-important">重要メモ</th>
+                        <th class="col-action">操作</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+                </table>
+                </div>
+            </div>
+            <div id="automationView" class="automation-view view-panel" role="tabpanel" aria-labelledby="automationViewButton" hidden>
+                <div id="scheduleRoot"></div>
+            </div>
+            <div id="scheduleView" class="schedule-view view-panel" role="tabpanel" aria-labelledby="scheduleViewButton" hidden>
+                <div class="schedule-toolbar">
+                    <div class="schedule-navigation">
+                        <button type="button" class="schedule-nav-button" onclick="moveScheduleDate(-1)" aria-label="前の期間">‹</button>
+                        <input type="date" id="scheduleDate" aria-label="表示する日付">
+                        <button type="button" class="schedule-nav-button" onclick="moveScheduleDate(1)" aria-label="次の期間">›</button>
+                        <button type="button" class="schedule-today-button" onclick="goToToday()">今日</button>
+                        <strong id="scheduleDateTitle" class="schedule-date-title" aria-live="polite"></strong>
+                    </div>
+                    <div class="schedule-options">
+                        <div class="segmented-control" role="group" aria-label="表示期間">
+                            <button type="button" data-schedule-mode="day" onclick="setScheduleMode('day')">1日</button>
+                            <button type="button" data-schedule-mode="week" onclick="setScheduleMode('week')">1週間</button>
+                        </div>
+                        <div class="segmented-control" role="group" aria-label="時間の単位">
+                            <button type="button" data-schedule-unit="1" onclick="setScheduleUnit(1)">1分</button>
+                            <button type="button" data-schedule-unit="10" onclick="setScheduleUnit(10)">10分</button>
+                            <button type="button" data-schedule-unit="30" onclick="setScheduleUnit(30)">30分</button>
+                            <button type="button" data-schedule-unit="60" onclick="setScheduleUnit(60)">60分</button>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <div id="scheduleSummary" class="schedule-summary" aria-label="表示期間の集計"></div>
+                </div>
+                <div id="scheduleGridScroll" class="schedule-grid-scroll">
+                    <div id="scheduleGrid" class="schedule-grid"></div>
+                </div>
+            </div>
+            <div id="restSettingsView" class="rest-settings-view view-panel" role="tabpanel" aria-labelledby="restSettingsViewButton" hidden>
+                <div class="rest-settings-card">
+                    <h2>自由時間の増減設定</h2>
+                    <p class="settings-help">各モードの経過時間に応じて、自由時間の権利をどれだけ増減させるか設定します。</p>
+                    <div class="rest-settings-columns">
+                        <section class="rest-settings-group" aria-labelledby="dailyRestSettingsTitle">
+                            <h3 id="dailyRestSettingsTitle">日常</h3>
+                            <div class="rest-settings-header" aria-hidden="true">
+                                <span>モード</span><span>経過秒</span><span>増減</span><span>自由秒</span>
+                            </div>
+                            <div id="dailyRestSettings" class="rest-settings"></div>
+                        </section>
+                        <section class="rest-settings-group" aria-labelledby="workRestSettingsTitle">
+                            <h3 id="workRestSettingsTitle">作業</h3>
+                            <div class="rest-settings-header" aria-hidden="true">
+                                <span>モード</span><span>経過秒</span><span>増減</span><span>自由秒</span>
+                            </div>
+                            <div id="workRestSettings" class="rest-settings"></div>
+                        </section>
+                    </div>
+                    <button type="button" class="btn-settings-reset" onclick="resetRestSettings()">初期設定に戻す</button>
+                </div>
+            </div>
+            <div id="bonusSettingsView" class="rest-settings-view view-panel" role="tabpanel" aria-labelledby="bonusSettingsViewButton" hidden>
+                <div class="rest-settings-card bonus-settings-card">
+                    <h2>ボーナス時間の設定</h2>
+                    <p class="settings-help">総作業時間が設定した時間に達するたびに、自由時間の権利を増やします。時間は分単位で設定します。</p>
+                    <section class="rest-settings-group bonus-settings-group" aria-labelledby="bonusSettingsTitle">
+                        <h3 id="bonusSettingsTitle">作業時間ボーナス</h3>
+                        <div class="bonus-settings-header" aria-hidden="true">
+                            <span>ボーナス名</span><span>作業経過（分）</span><span>自由時間追加（分）</span><span>操作</span>
+                        </div>
+                        <div id="bonusSettings" class="rest-settings"></div>
+                    </section>
+                    <button type="button" class="btn-settings-reset" onclick="addBonusSetting()">ボーナスを追加</button>
+                    <button type="button" class="btn-settings-reset" onclick="resetBonusSettings()">初期設定に戻す</button>
+                </div>
+            </div>
+            <div id="notificationSettingsView" class="rest-settings-view view-panel" role="tabpanel" aria-labelledby="notificationSettingsViewButton" hidden>
+                <div class="rest-settings-card notification-settings-card">
+                    <h2>通知設定</h2>
+                    <p class="settings-help">連続作業中の休憩通知を設定します。アプリを開いている間に動作します。</p>
+                    <label class="notification-enabled"><input type="checkbox" id="notificationsEnabled">作業中の通知をオンにする</label>
+                    <label class="notification-interval">通知間隔（分）<input type="number" id="notificationInterval" min="1" max="1440" step="1" inputmode="numeric"></label>
+                    <p class="settings-help">1〜1440分で指定できます。設定は自動保存されます。オンへの切り替え・間隔の変更後は、その時点から設定した間隔を数えます。</p>
+                    <p id="notificationSettingsStatus" role="status"></p>
+                    <p id="notificationPermissionStatus" role="status"></p>
+                    <button type="button" class="btn-settings-reset" id="notificationPermissionButton">通知を許可</button>
+                </div>
+            </div>
+        </section>
+    </div>
+    <script>
+let state = "paused";
+let logs = [];
+let contStart = null;
+let notificationSettings = { enabled: true, intervalMinutes: 25 };
+let nextWorkNotificationSeconds = notificationIntervalSeconds();
+let draggedLogIndex = null;
+let mainView = "log";
+let scheduleMode = "day";
+let scheduleUnit = 30;
+let scheduleDate = new Date();
+let statsPeriod = "all";
+
+const DAILY_KEYS = new Set(["game", "outing", "video", "exercise", "development", "chores", "job", "secret", "sleep", "meal", "reflection"]);
+const REST_SETTING_GROUPS = {
+    dailyRestSettings: ["game", "outing", "video", "job", "secret", "sleep", "meal", "reflection"],
+    workRestSettings: ["work:strict", "work:focused", "work:relaxed", "exercise", "development", "chores", "paused", "break"]
+};
+
+const LOG_TYPE_OPTIONS = [
+    { value: "work:strict", label: "ガチガチ集中作業" },
+    { value: "work:focused", label: "集中作業" },
+    { value: "work:relaxed", label: "まったり作業" },
+    { value: "paused", label: "一時停止" },
+    { value: "break", label: "休憩" },
+    { value: "game", label: "ゲーム" },
+    { value: "outing", label: "お出かけ" },
+    { value: "video", label: "動画視聴" },
+    { value: "exercise", label: "運動" },
+    { value: "development", label: "開発" },
+    { value: "chores", label: "雑務" },
+    { value: "job", label: "お仕事" },
+    { value: "secret", label: "秘密" },
+    { value: "sleep", label: "睡眠" },
+    { value: "meal", label: "食事・風呂" },
+    { value: "reflection", label: "懺悔・反省" }
+];
+
+const SCHEDULE_COLORS = {
+    "work:strict": "#ef4444",
+    "work:focused": "#3b82f6",
+    "work:relaxed": "#8b5cf6",
+    paused: "#9ca3af",
+    break: "#f59e0b",
+    game: "#22c55e",
+    outing: "#14b8a6",
+    video: "#a21caf",
+    exercise: "#84cc16",
+    development: "#06b6d4",
+    chores: "#d97706",
+    job: "#60a5fa",
+    secret: "#a1a1aa",
+    sleep: "#7c3aed",
+    meal: "#f43f5e",
+    reflection: "#be123c"
+};
+
+const LOG_DATE_COLORS = [
+    "#264653",
+    "#3d405b",
+    "#5a3d5c",
+    "#355070",
+    "#386641",
+    "#6b4f3a",
+    "#4a4e69",
+    "#3c5a5e"
+];
+
+const DEFAULT_REST_SETTINGS = {
+    "work:strict": { label: "ガチガチ集中作業", interval: 3, amount: 1, direction: 1 },
+    "work:focused": { label: "集中作業", interval: 5, amount: 1, direction: 1 },
+    "work:relaxed": { label: "まったり作業", interval: 6, amount: 1, direction: 1 },
+    game: { label: "ゲーム", interval: 1, amount: 1, direction: -1 },
+    outing: { label: "お出かけ", interval: 1, amount: 1, direction: -1 },
+    video: { label: "動画視聴", interval: 1, amount: 1, direction: -1 },
+    exercise: { label: "運動", interval: 3, amount: 1, direction: 1 },
+    development: { label: "開発", interval: 6, amount: 1, direction: 1 },
+    chores: { label: "雑務", interval: 3, amount: 1, direction: -1 },
+    job: { label: "お仕事", interval: 30, amount: 1, direction: 1 },
+    secret: { label: "秘密", interval: 1, amount: 1, direction: -1 },
+    sleep: { label: "睡眠", interval: 15, amount: 1, direction: -1 },
+    meal: { label: "食事・風呂", interval: 6, amount: 1, direction: -1 },
+    reflection: { label: "懺悔・反省", interval: 1, amount: 1, direction: -1 },
+    break: { label: "休憩", interval: 1, amount: 1, direction: -1 },
+    paused: { label: "一時停止", interval: 5, amount: 1, direction: -1 }
+};
+let restSettings = createDefaultRestSettings();
+
+const DEFAULT_BONUS_SETTINGS = [
+    { label: "第一次ボーナス", intervalMinutes: 100, amountMinutes: 30 },
+    { label: "第二次ボーナス", intervalMinutes: 240, amountMinutes: 30 }
+];
+let bonusSettings = createDefaultBonusSettings();
+
+function createDefaultRestSettings() {
+    return Object.fromEntries(Object.entries(DEFAULT_REST_SETTINGS).map(([key, value]) => [key, { ...value }]));
+}
+
+function createDefaultBonusSettings() {
+    return DEFAULT_BONUS_SETTINGS.map(setting => ({ ...setting }));
+}
+
+const WORK_CHEER_MESSAGES = [
+    "集中ナイス！その積み重ねが未来を変えるよ💪",
+    "よくやった！完璧じゃなくてOK、継続が最強🔥",
+    "いいペース！この調子で次も軽やかにいこう🚀",
+    "お疲れさま！一歩ずつ、でも確実に前進してる✨",
+    "すごい集中力！このリズムを大事に続けよう🌟"
+];
+
+function notificationIntervalSeconds() {
+    return notificationSettings.intervalMinutes * 60;
+}
+
+function resetNotificationDeadline() {
+    const elapsed = state === "work" && contStart ? Math.max(0, Math.floor((Date.now() - contStart) / 1000)) : 0;
+    nextWorkNotificationSeconds = elapsed + notificationIntervalSeconds();
+}
+
+function renderNotificationSettings() {
+    document.getElementById("notificationsEnabled").checked = notificationSettings.enabled;
+    document.getElementById("notificationInterval").value = notificationSettings.intervalMinutes;
+    const supported = "Notification" in window;
+    const permission = supported ? Notification.permission : "unsupported";
+    const messages = {
+        granted: "ブラウザーの通知は許可されています。",
+        default: "通知を受け取るには「通知を許可」を押してください。",
+        denied: "ブラウザーで通知がブロックされています。このサイトの通知を許可してください。",
+        unsupported: "このブラウザーでは通知を利用できません。"
+    };
+    document.getElementById("notificationPermissionStatus").textContent = messages[permission];
+    document.getElementById("notificationPermissionButton").hidden = !supported || permission !== "default";
+    document.getElementById("notificationSettingsStatus").textContent = notificationSettings.enabled
+        ? `通知はオンです。連続作業中、${notificationSettings.intervalMinutes}分ごとに通知します。`
+        : "通知はオフです。";
+}
+
+async function requestWorkNotificationPermission() {
+    if (!("Notification" in window)) return;
+    try {
+        await Notification.requestPermission();
+        renderNotificationSettings();
+    } catch {
+        document.getElementById("notificationPermissionStatus").textContent = "通知を許可できませんでした。ブラウザーの設定をご確認ください。";
+    }
+}
+
+async function updateNotificationsEnabled(enabled) {
+    notificationSettings.enabled = enabled;
+    resetNotificationDeadline();
+    save();
+    renderNotificationSettings();
+    if (enabled && "Notification" in window && Notification.permission === "default") {
+        await requestWorkNotificationPermission();
+    }
+}
+
+function updateNotificationInterval(value) {
+    const number = Number(value);
+    notificationSettings.intervalMinutes = Number.isFinite(number) ? Math.min(1440, Math.max(1, Math.floor(number))) : 25;
+    resetNotificationDeadline();
+    save();
+    renderNotificationSettings();
+}
+
+function showWorkNotification() {
+    if (!notificationSettings.enabled || !("Notification" in window) || Notification.permission !== "granted") return;
+    const msg = WORK_CHEER_MESSAGES[Math.floor(Math.random() * WORK_CHEER_MESSAGES.length)];
+    try {
+        new Notification(`${notificationSettings.intervalMinutes}分ごとの作業通知：いったん休憩しましょう☕`, { body: msg });
+    } catch {
+        document.getElementById("notificationPermissionStatus").textContent = "通知を表示できませんでした。ブラウザーの通知設定をご確認ください。";
+    }
+}
+
+// #region プライベート
+
+// #region 計算
+
+// 時間表示用ゼロパディング
+function pad(n) { return String(n).padStart(2, '0'); }
+
+// 秒数をHH:MM:SS形式に変換
+function format(t) {
+    const sign = t < 0 ? "-" : "";
+    const absoluteSeconds = Math.abs(t);
+    let h = Math.floor(absoluteSeconds / 3600);
+    let m = Math.floor((absoluteSeconds % 3600) / 60);
+    let s = absoluteSeconds % 60;
+    return sign + pad(h) + ":" + pad(m) + ":" + pad(s);
+}
+
+// 現在時刻をHH:MM:SS形式で取得
+function now() {
+    let d = new Date();
+    return pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+}
+
+// 今日の日付をYYYY/MM/DD形式で取得
+function today() {
+    let d = new Date();
+    return d.getFullYear() + "/" + pad(d.getMonth() + 1) + "/" + pad(d.getDate());
+}
+
+// 日付と時刻の文字列を解析してDateオブジェクトを生成
+function parseDateTime(dateStr, timeStr) {
+    const [y, m, d] = (dateStr || today()).split(/[\\/]/).map(Number);
+    const [h, min, s] = (timeStr || "00:00:00").split(":").map(Number);
+    const dt = new Date(y, (m || 1) - 1, d || 1);
+    dt.setHours(h || 0, min || 0, s || 0, 0);
+    return dt;
+}
+
+// 時刻入力値を正規化
+function normalizeTimeInputValue(value) {
+    if (!value) return "";
+    let parts = value.replace(/[^0-9]/g, ":").split(":").filter(p => p !== "");
+    while (parts.length < 3) parts.push("00");
+    let [h, m, s] = parts.map(p => String(parseInt(p, 10) || 0).padStart(2, "0"));
+    return `${h}:${m}:${s}`;
+}
+
+// 日付入力値を正規化
+function normalizeDateInputValue(value) {
+    if (!value) return "";
+    const parts = value.replace(/[^0-9]/g, " ").trim().split(/\s+/).filter(p => p !== "");
+    if (parts.length === 0) return "";
+    let year = parts[0];
+    if (year.length === 2) year = `20${year}`;
+    const y = parseInt(year, 10) || new Date().getFullYear();
+    const m = parseInt(parts[1], 10) || 1;
+    const d = parseInt(parts[2], 10) || 1;
+    return `${y}/${pad(m)}/${pad(d)}`;
+}
+
+// ログ日付の横に表示する曜日情報を取得
+function getWeekdayInfo(dateValue) {
+    const match = /^(\d{4})\/(\d{2})\/(\d{2})$/.exec(dateValue || "");
+    if (!match) return null;
+
+    const [, year, month, day] = match.map(Number);
+    const date = new Date(year, month - 1, day);
+    if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+
+    const weekday = date.getDay();
+    return {
+        label: `${["日", "月", "火", "水", "木", "金", "土"][weekday]}`,
+        className: weekday === 0 ? "sunday" : weekday === 6 ? "saturday" : "weekday"
+    };
+}
+
+function createDateEditor(input, dateValue) {
+    const editor = document.createElement("div");
+    editor.className = "date-editor";
+    editor.appendChild(input);
+
+    const weekdayInfo = getWeekdayInfo(dateValue);
+    const weekday = document.createElement("span");
+    weekday.className = `date-weekday${weekdayInfo ? ` ${weekdayInfo.className}` : " empty"}`;
+    weekday.textContent = weekdayInfo ? `(${weekdayInfo.label})` : "";
+    weekday.setAttribute("aria-label", weekdayInfo ? `${weekdayInfo.label}曜日` : "曜日未設定");
+    editor.appendChild(weekday);
+
+    return editor;
+}
+
+function setStatsPeriod(period) {
+    statsPeriod = ["today", "all", "average"].includes(period) ? period : "all";
+    localStorage.setItem("workTimerStatsPeriod", statsPeriod);
+    renderStats();
+}
+
+function updateStatsPeriodButtons() {
+    document.querySelectorAll("[data-stats-period]").forEach(button => {
+        const active = button.dataset.statsPeriod === statsPeriod;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+}
+
+function getLogDurationForStats(log, period) {
+    if (!log.start) return 0;
+
+    const start = parseDateTime(log.startDate, log.start);
+    const end = log.end ? parseDateTime(log.endDate || log.startDate, log.end) : new Date();
+    if (end <= start) return 0;
+    if (period === "all") return Math.floor((end - start) / 1000);
+
+    const dayStart = new Date();
+    dayStart.setHours(0, 0, 0, 0);
+    const dayEnd = new Date(dayStart);
+    dayEnd.setDate(dayEnd.getDate() + 1);
+    const clippedStart = Math.max(start.getTime(), dayStart.getTime());
+    const clippedEnd = Math.min(end.getTime(), dayEnd.getTime());
+    return Math.max(0, Math.floor((clippedEnd - clippedStart) / 1000));
+}
+
+// 開始日付のある記録を日付ごとに数える。空行は平均の分母に含めない。
+function getRecordedDayCount() {
+    return new Set(
+        logs
+            .filter(log => log.start && log.startDate)
+            .map(log => log.startDate)
+    ).size;
+}
+
+// #endregion
+
+// #endregion
+
+// #region イベントハンドラ
+
+    // 日常ボタン押下
+    function startDaily(key, label) {
+        changeState(key);
+    }
+
+    // 作業ボタン押下
+    function startCategoryWork(categoryKey, label) { changeState("work", categoryKey, label); }
+
+    // 一時停止ボタン押下
+    function pauseTimer() { changeState("paused"); }
+
+    // 休憩ボタン押下
+    function startBreak() { changeState("break"); }
+
+    // リセットボタン押下
+    function resetTimer() {
+        if (confirm("本当にリセットしますか？")) {
+            logs = [];
+            state = "paused";
+            contStart = null;
+            nextWorkNotificationSeconds = notificationIntervalSeconds();
+            save(); renderLog(); renderStats();
+        }
+    }
+
+    // CSV出力ボタン押下
+    function exportCSV() {
+        if (logs.length === 0) { alert("ログがありません。"); return; }
+        let header = ["開始日付", "終了日付", "状態", "開始", "終了", "合計", "重要メモ"];
+        let rows = logs.map((log) => {
+            let total = (log.start && log.end) ? format(diffSeconds(log.start, log.end, log.startDate, log.endDate)) : "";
+            let typeJP = typeToLabel(log.type, log);
+
+            return [
+                log.startDate || "",
+                log.endDate || "",
+                typeJP,
+                log.start || "",
+                log.end || "",
+                total,
+                (log.important || "").replace(/\r?\n/g, "")
+            ];
+        });
+
+        let csvContent = [header, ...rows].map(e => e.map(v => `"${v}"`).join(",")).join("\r\n");
+        let blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        let url = URL.createObjectURL(blob);
+        let a = document.createElement("a");
+        a.href = url;
+        a.download = "work_timer_log.csv";
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+
+
+    // CSV読込ボタン押下
+    function triggerCSVImport() {
+        const input = document.getElementById("csvImportInput");
+        if (!input) return;
+        input.value = "";
+        input.click();
+    }
+
+    // CSV読込処理（既存ログに追加）
+    function importCSV(file) {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            const text = (event.target?.result || "").toString();
+            const lines = text.split(/\r?\n/).filter(line => line.trim() !== "");
+            if (lines.length < 2) {
+                alert("CSVに取り込めるデータがありません。");
+                return;
+            }
+
+            const header = parseCSVLine(lines[0]);
+            const getIndex = (name) => header.findIndex(h => (h || "").trim() === name);
+
+            const idxStartDate = getIndex("開始日付");
+            const idxEndDate = getIndex("終了日付");
+            const idxType = getIndex("状態");
+            const idxStart = getIndex("開始");
+            const idxEnd = getIndex("終了");
+            const idxImportant = getIndex("重要メモ");
+
+            if (idxType === -1 || idxStart === -1) {
+                alert("CSVの列が不足しています（状態, 開始 は必須）。");
+                return;
+            }
+
+            let imported = 0;
+            for (let i = 1; i < lines.length; i++) {
+                const cols = parseCSVLine(lines[i]);
+                const typeLabel = (cols[idxType] || "").trim();
+                const mapped = labelToType(typeLabel);
+
+                const newLog = {
+                    startDate: normalizeDateInputValue(cols[idxStartDate] || "") || today(),
+                    endDate: normalizeDateInputValue(cols[idxEndDate] || ""),
+                    type: mapped.type,
+                    start: normalizeTimeInputValue(cols[idxStart] || ""),
+                    end: normalizeTimeInputValue(cols[idxEnd] || ""),
+                    important: (cols[idxImportant] || "").trim()
+                };
+
+                if (!newLog.start) continue;
+                if (!newLog.endDate && newLog.end) newLog.endDate = newLog.startDate;
+
+                if (mapped.categoryLabel) {
+                    newLog.categoryKey = mapped.categoryKey;
+                    newLog.categoryLabel = mapped.categoryLabel;
+                    if (!newLog.important) newLog.important = mapped.categoryLabel;
+                }
+
+                logs.push(newLog);
+                imported++;
+            }
+
+            if (imported === 0) {
+                alert("取り込める行がありませんでした。");
+                return;
+            }
+
+            save();
+            renderLog();
+            renderStats();
+            alert(`${imported}件のログを追加しました。`);
+        };
+
+        reader.readAsText(file, "utf-8");
+    }
+
+    function parseCSVLine(line) {
+        const result = [];
+        let current = "";
+        let inQuotes = false;
+
+        for (let i = 0; i < line.length; i++) {
+            const ch = line[i];
+            if (ch === '"') {
+                if (inQuotes && line[i + 1] === '"') {
+                    current += '"';
+                    i++;
+                } else {
+                    inQuotes = !inQuotes;
+                }
+            } else if (ch === ',' && !inQuotes) {
+                result.push(current);
+                current = "";
+            } else {
+                current += ch;
+            }
+        }
+
+        result.push(current);
+        return result;
+    }
+
+    function labelToType(label) {
+        const value = (label || "").trim();
+        const map = {
+            "休憩": { type: "break" },
+            "一時停止": { type: "paused" },
+            "ゲーム": { type: "game" },
+            "お出かけ": { type: "outing" },
+            "動画視聴": { type: "video" },
+            "運動": { type: "exercise" },
+            "開発": { type: "development" },
+            "雑務": { type: "chores" },
+            "お仕事": { type: "job" },
+            "秘密": { type: "secret" },
+            "睡眠": { type: "sleep" },
+            "食事": { type: "meal" },
+            "食事・風呂": { type: "meal" },
+            "懺悔・反省": { type: "reflection" },
+            "ガチガチ集中作業": { type: "work", categoryKey: "strict", categoryLabel: "ガチガチ集中作業" },
+            "集中作業": { type: "work", categoryKey: "focused", categoryLabel: "集中作業" },
+            "まったり作業": { type: "work", categoryKey: "relaxed", categoryLabel: "まったり作業" },
+            "作業": { type: "work", categoryKey: "relaxed", categoryLabel: "まったり作業" }
+        };
+
+        if (map[value]) return map[value];
+
+        // 状態が独自ラベルの場合は作業ログとして取り込む
+        return { type: "work", categoryKey: "relaxed", categoryLabel: value || "まったり作業" };
+    }
+
+    // 左パネル（カテゴリー）折り畳みトグル押下
+    function toggleCategory(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.dataset.collapsed = (el.dataset.collapsed === "true") ? "false" : "true";
+        save();
+    }
+
+    // 右パネル（基本情報）折り畳みトグル押下
+    function togglePanel(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.dataset.collapsed = (el.dataset.collapsed === "true") ? "false" : "true";
+        save();
+    }
+
+    function updateRestSetting(key, field, value) {
+        if (!restSettings[key]) return;
+        if (field === "direction") {
+            restSettings[key].direction = value === "-1" ? -1 : 1;
+        } else {
+            restSettings[key][field] = Math.max(1, Math.floor(Number(value) || 1));
+        }
+        save();
+        renderRestSettings();
+        renderStats();
+    }
+
+    function resetRestSettings() {
+        if (!confirm("自由時間の増減設定を初期値に戻しますか？")) return;
+        restSettings = createDefaultRestSettings();
+        save();
+        renderRestSettings();
+        renderStats();
+    }
+
+    function renderRestSettings() {
+        const containers = Object.fromEntries(Object.keys(REST_SETTING_GROUPS).map(id => [id, document.getElementById(id)]));
+        if (Object.values(containers).some(container => !container)) return;
+        Object.values(containers).forEach(container => { container.innerHTML = ""; });
+
+        Object.entries(REST_SETTING_GROUPS).forEach(([containerId, keys]) => keys.forEach(key => {
+            const setting = restSettings[key];
+            if (!setting) return;
+            const row = document.createElement("div");
+            row.className = "rest-setting-row";
+
+            const label = document.createElement("span");
+            label.className = "rest-setting-label";
+            label.textContent = setting.label;
+
+            const interval = document.createElement("input");
+            interval.type = "number";
+            interval.min = "1";
+            interval.step = "1";
+            interval.value = setting.interval;
+            interval.setAttribute("aria-label", `${setting.label}の経過秒数`);
+            interval.onchange = () => updateRestSetting(key, "interval", interval.value);
+
+            const direction = document.createElement("select");
+            direction.setAttribute("aria-label", `${setting.label}の増減`);
+            [{ value: "1", label: "増やす" }, { value: "-1", label: "減らす" }].forEach(optionData => {
+                const option = document.createElement("option");
+                option.value = optionData.value;
+                option.textContent = optionData.label;
+                direction.appendChild(option);
+            });
+            direction.value = String(setting.direction);
+            direction.onchange = () => updateRestSetting(key, "direction", direction.value);
+
+            const amount = document.createElement("input");
+            amount.type = "number";
+            amount.min = "1";
+            amount.step = "1";
+            amount.value = setting.amount;
+            amount.setAttribute("aria-label", `${setting.label}の自由時間秒数`);
+            amount.onchange = () => updateRestSetting(key, "amount", amount.value);
+
+            row.append(label, interval, direction, amount);
+            containers[containerId].appendChild(row);
+        }));
+    }
+
+    function updateBonusSetting(index, field, value) {
+        if (!bonusSettings[index] || !["label", "intervalMinutes", "amountMinutes"].includes(field)) return;
+        if (field === "label") {
+            bonusSettings[index].label = value.trim() || `ボーナス${index + 1}`;
+        } else {
+            const number = Number(value);
+            bonusSettings[index][field] = Number.isFinite(number) ? Math.max(1, Math.floor(number)) : 1;
+        }
+        save();
+        renderStats();
+    }
+
+    function addBonusSetting() {
+        bonusSettings.push({ label: `ボーナス${bonusSettings.length + 1}`, intervalMinutes: 100, amountMinutes: 30 });
+        save();
+        renderBonusSettings();
+        renderStats();
+        document.querySelector("#bonusSettings .bonus-setting-row:last-child .bonus-name-input")?.focus();
+    }
+
+    function deleteBonusSetting(index) {
+        bonusSettings.splice(index, 1);
+        save();
+        renderBonusSettings();
+        renderStats();
+    }
+
+    function resetBonusSettings() {
+        if (!confirm("ボーナス時間の設定を初期値に戻しますか？")) return;
+        bonusSettings = createDefaultBonusSettings();
+        save();
+        renderBonusSettings();
+        renderStats();
+    }
+
+    function renderBonusSettings() {
+        const container = document.getElementById("bonusSettings");
+        if (!container) return;
+        container.innerHTML = "";
+
+        if (!bonusSettings.length) {
+            const empty = document.createElement("p");
+            empty.className = "settings-help";
+            empty.textContent = 'ボーナスは登録されていません。「ボーナスを追加」から追加できます。';
+            container.appendChild(empty);
+        }
+        bonusSettings.forEach((setting, index) => {
+            const row = document.createElement("div");
+            row.className = "bonus-setting-row";
+
+            const label = document.createElement("input");
+            label.type = "text";
+            label.className = "bonus-name-input";
+            label.value = setting.label;
+            label.setAttribute("aria-label", `${index + 1}件目のボーナス名`);
+            label.onchange = () => {
+                updateBonusSetting(index, "label", label.value);
+                label.value = setting.label;
+                interval.setAttribute("aria-label", `${setting.label}の作業経過分数`);
+                amount.setAttribute("aria-label", `${setting.label}の自由時間追加分数`);
+                remove.setAttribute("aria-label", `${setting.label}を削除`);
+            };
+
+            const interval = document.createElement("input");
+            interval.type = "number";
+            interval.min = "1";
+            interval.step = "1";
+            interval.value = setting.intervalMinutes;
+            interval.setAttribute("aria-label", `${setting.label}の作業経過分数`);
+            interval.onchange = () => { updateBonusSetting(index, "intervalMinutes", interval.value); interval.value = setting.intervalMinutes; };
+
+            const amount = document.createElement("input");
+            amount.type = "number";
+            amount.min = "1";
+            amount.step = "1";
+            amount.value = setting.amountMinutes;
+            amount.setAttribute("aria-label", `${setting.label}の自由時間追加分数`);
+            amount.onchange = () => { updateBonusSetting(index, "amountMinutes", amount.value); amount.value = setting.amountMinutes; };
+
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "btn-delete";
+            remove.textContent = "削除";
+            remove.setAttribute("aria-label", `${setting.label}を削除`);
+            remove.onclick = () => deleteBonusSetting(index);
+            row.append(label, interval, amount, remove);
+            container.appendChild(row);
+        });
+    }
+
+// #endregion
+
+
+// 状態変更処理
+function changeState(newState, categoryKey = null, categoryLabel = "", at = new Date()) {
+    const t = `${pad(at.getHours())}:${pad(at.getMinutes())}:${pad(at.getSeconds())}`;
+    const todayStr = `${at.getFullYear()}/${pad(at.getMonth() + 1)}/${pad(at.getDate())}`;
+    const activeLogIndex = getActiveLogIndex();
+    const currentLog = activeLogIndex >= 0 ? logs[activeLogIndex] : null;
+    const isSameState = state === newState
+        && (newState !== "work" || currentLog?.categoryKey === categoryKey);
+
+    if (currentLog && !currentLog.end) {
+        currentLog.end = t;
+        currentLog.endDate = todayStr;
+    }
+
+    let newLog = {
+        startDate: todayStr,
+        endDate: "",
+        type: newState,
+        start: t,
+        end: "",
+        important: ""
+    };
+
+    if (newState === "work" && categoryKey) {
+        newLog.categoryKey = categoryKey;
+        newLog.categoryLabel = categoryLabel;
+        newLog.important = categoryLabel;
+    }
+
+    logs.push(newLog);
+    state = newState;
+
+    // 同じ状態を再度記録しても、連続作業時間は維持する
+    if (!isSameState) {
+        if (newState === "work") {
+            contStart = at.getTime();
+            nextWorkNotificationSeconds = notificationIntervalSeconds();
+        } else {
+            contStart = null;
+            nextWorkNotificationSeconds = notificationIntervalSeconds();
+        }
+    }
+
+    save();
+    renderLog();
+    renderStats();
+}
+
+// 2つの日時文字列の差を秒数で計算
+function diffSeconds(start, end, startDate, endDate) {
+    const st = parseDateTime(startDate, start);
+    let et = parseDateTime(endDate || startDate, end);
+    if (!endDate && et < st) {
+        et = new Date(et.getTime() + 24 * 60 * 60 * 1000);
+    }
+    return Math.max(0, Math.floor((et - st) / 1000));
+}
+
+// タイプを日本語ラベルに変換
+function typeToLabel(t, log) {
+    if (t === "work") return log.categoryLabel || log.important || "作業";
+    if (t === "break") return "休憩";
+    if (t === "paused") return "一時停止";
+    if (t === "game") return "ゲーム";
+    if (t === "outing") return "お出かけ";
+    if (t === "video") return "動画視聴";
+    if (t === "exercise") return "運動";
+    if (t === "development") return "開発";
+    if (t === "chores") return "雑務";
+    if (t === "job") return "お仕事";
+    if (t === "secret") return "秘密";
+    if (t === "sleep") return "睡眠";
+    if (t === "meal") return "食事・風呂";
+    if (t === "reflection") return "懺悔・反省";
+    return t;
+}
+
+// 開始時刻があり、終了していない行を記録中のログとして扱う。
+// 手動追加した空行が末尾にあっても、実行中のタイマーを見失わないようにする。
+function getActiveLogIndex() {
+    for (let i = logs.length - 1; i >= 0; i--) {
+        if (logs[i].start && !logs[i].end) return i;
+    }
+    return -1;
+}
+
+// 指定した行の上下に、状態だけを「一時停止」とした空行を追加する。
+function insertEmptyLog(index, position) {
+    if (index < 0 || index >= logs.length || !["above", "below"].includes(position)) return;
+
+    const emptyLog = {
+        startDate: "",
+        endDate: "",
+        type: "paused",
+        start: "",
+        end: "",
+        important: "",
+        isEmptyRow: true
+    };
+    const insertIndex = position === "above" ? index : index + 1;
+    logs.splice(insertIndex, 0, emptyLog);
+    save();
+    renderLog();
+    renderStats();
+}
+
+// 表のドロップダウンから指定した行の状態を更新
+function updateLogType(index, selectedValue) {
+    const log = logs[index];
+    if (!log || !LOG_TYPE_OPTIONS.some(option => option.value === selectedValue)) return;
+
+    const [newType, workCategory] = selectedValue.split(":");
+
+    log.type = newType;
+    if (newType === "work") {
+        const labels = {
+            strict: "ガチガチ集中作業",
+            focused: "集中作業",
+            relaxed: "まったり作業"
+        };
+        log.categoryKey = workCategory;
+        log.categoryLabel = labels[workCategory];
+        log.important = labels[workCategory];
+    } else {
+        delete log.categoryKey;
+        delete log.categoryLabel;
+    }
+
+    // 記録中の最新行を変更した場合は、現在の状態にも反映する
+    if (index === getActiveLogIndex()) {
+        state = newType;
+        contStart = newType === "work" ? Date.now() : null;
+        nextWorkNotificationSeconds = notificationIntervalSeconds();
+    }
+
+    save();
+    renderLog();
+    renderStats();
+}
+
+// 指定したログをドラッグ先の位置に移動（記録中の最新ログは移動不可）
+function moveLog(sourceIndex, targetIndex) {
+    const lastIndex = logs.length - 1;
+    const activeLogIndex = getActiveLogIndex();
+
+    if (sourceIndex < 0 || sourceIndex > lastIndex
+        || targetIndex < 0 || targetIndex > lastIndex
+        || sourceIndex === activeLogIndex
+        || sourceIndex === targetIndex) return;
+
+    const [movedLog] = logs.splice(sourceIndex, 1);
+    logs.splice(targetIndex, 0, movedLog);
+    save();
+    renderLog();
+    renderStats();
+}
+
+// ログ表示更新（下の表の更新（主にボタンを押したときに起動））
+function renderLog() {
+    let tbody = document.querySelector("#logTable tbody");
+    tbody.innerHTML = "";
+
+    // 同じ日付には同じ色を割り当て、日付の切り替わりを見分けやすくする
+    const dateColors = new Map();
+    logs.forEach(log => {
+        [log.startDate, log.endDate].forEach(date => {
+            if (date && !dateColors.has(date)) {
+                dateColors.set(date, LOG_DATE_COLORS[dateColors.size % LOG_DATE_COLORS.length]);
+            }
+        });
+    });
+
+    // 表の作成
+    logs.forEach((log, i) => {
+
+        // 行の作成
+        let tr = document.createElement("tr");
+        tr.dataset.logIndex = i;
+
+        // 行要素の作成（連番、開始日付、終了日付、状態、開始、終了、合計、重要メモ）
+        let tdRenban = document.createElement("td");
+        let tdStartDate = document.createElement("td");
+        let tdEndDate = document.createElement("td");
+        let tdType = document.createElement("td");
+        let tdStart = document.createElement("td");
+        let tdEnd = document.createElement("td");
+        let tdTotal = document.createElement("td");
+        let tdImp = document.createElement("td");
+        let tdDel = document.createElement("td");
+
+        if (dateColors.has(log.startDate)) {
+            tdStartDate.className = "log-date-cell";
+            tdStartDate.style.setProperty("--date-color", dateColors.get(log.startDate));
+        }
+        if (dateColors.has(log.endDate)) {
+            tdEndDate.className = "log-date-cell";
+            tdEndDate.style.setProperty("--date-color", dateColors.get(log.endDate));
+        }
+
+        // 行要素の内容設定
+
+        // 連番・日付・状態
+        tdRenban.textContent = i + 1;
+        const typeSelect = document.createElement("select");
+        typeSelect.className = "log-type-select";
+        typeSelect.setAttribute("aria-label", `${i + 1}行目の状態`);
+        LOG_TYPE_OPTIONS.forEach(({ value, label }) => {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent = label;
+            typeSelect.appendChild(option);
+        });
+        const selectedType = log.type === "work" ? `work:${log.categoryKey || "relaxed"}` : log.type;
+        if (!LOG_TYPE_OPTIONS.some(option => option.value === selectedType)) {
+            const currentOption = document.createElement("option");
+            currentOption.value = log.type;
+            currentOption.textContent = typeToLabel(log.type, log);
+            currentOption.disabled = true;
+            typeSelect.prepend(currentOption);
+        }
+        typeSelect.value = selectedType;
+        typeSelect.onchange = () => updateLogType(i, typeSelect.value);
+        tdType.appendChild(typeSelect);
+
+        // 開始・終了（タイマーの状態にかかわらず編集可能）
+        let inputStartDate = document.createElement("input");
+        let inputEndDate = document.createElement("input");
+        let inputStart = document.createElement("input");
+        let inputEnd = document.createElement("input");
+        inputStartDate.type = "text";
+        inputEndDate.type = "text";
+        inputStart.type = "text";
+        inputEnd.type = "text";
+        inputStartDate.className = "date-edit col-start-date";
+        inputEndDate.className = "date-edit col-end-date";
+        inputStart.className = "time-edit col-start";
+        inputEnd.className = "time-edit col-end";
+        inputStartDate.placeholder = "YYYY/MM/DD";
+        inputEndDate.placeholder = "YYYY/MM/DD";
+        inputStart.placeholder = "HH:MM:SS";
+        inputEnd.placeholder = "HH:MM:SS";
+        inputStartDate.value = log.startDate || "";
+        inputEndDate.value = log.endDate || "";
+        inputStart.value = log.start || "";
+        inputEnd.value = log.end || "";
+        inputStartDate.onchange = (e) => {
+            const v = normalizeDateInputValue(e.target.value);
+            logs[i].startDate = v;
+            e.target.value = v;
+            save(); renderLog(); renderStats();
+        };
+        inputEndDate.onchange = (e) => {
+            const v = normalizeDateInputValue(e.target.value);
+            logs[i].endDate = v;
+            e.target.value = v;
+            save(); renderLog(); renderStats();
+        };
+        inputStart.onchange = (e) => {
+            const v = normalizeTimeInputValue(e.target.value);
+            logs[i].start = v;
+            e.target.value = v;
+            save(); renderStats();
+        };
+        inputEnd.onchange = (e) => {
+            const v = normalizeTimeInputValue(e.target.value);
+            logs[i].end = v;
+            e.target.value = v;
+            save(); renderStats();
+        };
+        tdStartDate.appendChild(createDateEditor(inputStartDate, log.startDate));
+        tdEndDate.appendChild(createDateEditor(inputEndDate, log.endDate));
+        tdStart.appendChild(inputStart);
+        tdEnd.appendChild(inputEnd);
+
+        // 合計
+        tdTotal.textContent = (log.start && log.end) ? format(diffSeconds(log.start, log.end, log.startDate, log.endDate)) : "";
+
+        // 重要メモ
+        tdImp.className = "col-important";
+        let textareaImp = document.createElement("textarea");
+        textareaImp.className = "important-note";
+        textareaImp.value = log.important || "";
+        textareaImp.oninput = () => { logs[i].important = textareaImp.value; save(); };
+        tdImp.appendChild(textareaImp);
+
+        // 行移動用のドラッグハンドル（記録中の最新ログは移動不可）
+        const isActiveLog = i === getActiveLogIndex();
+
+        let actionButtons = document.createElement("div");
+        actionButtons.className = "log-action-buttons";
+
+        let dragHandle = document.createElement("span");
+        dragHandle.textContent = "☰";
+        dragHandle.className = "drag-handle";
+        dragHandle.title = isActiveLog ? "記録中の行は移動できません" : "ドラッグして行を移動";
+        dragHandle.setAttribute("aria-label", dragHandle.title);
+        dragHandle.draggable = !isActiveLog;
+
+        if (isActiveLog) {
+            dragHandle.classList.add("disabled");
+        } else {
+            dragHandle.addEventListener("dragstart", (event) => {
+                draggedLogIndex = i;
+                event.dataTransfer.effectAllowed = "move";
+                event.dataTransfer.setData("text/plain", String(i));
+                tr.classList.add("dragging");
+            });
+            dragHandle.addEventListener("dragend", () => {
+                draggedLogIndex = null;
+                tr.classList.remove("dragging");
+                tbody.querySelectorAll(".drag-over").forEach(row => row.classList.remove("drag-over"));
+            });
+
+            tr.addEventListener("dragover", (event) => {
+                if (!Number.isInteger(draggedLogIndex) || draggedLogIndex === i) return;
+                event.preventDefault();
+                event.dataTransfer.dropEffect = "move";
+                tr.classList.add("drag-over");
+            });
+            tr.addEventListener("dragleave", () => tr.classList.remove("drag-over"));
+            tr.addEventListener("drop", (event) => {
+                event.preventDefault();
+                tr.classList.remove("drag-over");
+                const sourceIndex = draggedLogIndex;
+                if (Number.isInteger(sourceIndex)) moveLog(sourceIndex, i);
+            });
+        }
+
+        actionButtons.appendChild(dragHandle);
+
+        [
+            { position: "above", text: "上追加", label: `${i + 1}行目の上に空行を追加` },
+            { position: "below", text: "下追加", label: `${i + 1}行目の下に空行を追加` }
+        ].forEach(({ position, text, label }) => {
+            const addButton = document.createElement("button");
+            addButton.type = "button";
+            addButton.textContent = text;
+            addButton.className = "btn-add-row";
+            addButton.setAttribute("aria-label", label);
+            addButton.onclick = () => insertEmptyLog(i, position);
+            actionButtons.appendChild(addButton);
+        });
+
+        // 削除ボタン
+        let delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.textContent = "削除";
+        delBtn.className = "btn-delete";
+        delBtn.onclick = () => {
+            if (!confirm("このログを削除しますか？\nこの操作は取り消せません。")) return;
+
+            const wasDeletingActiveLog = i === getActiveLogIndex();
+            logs.splice(i, 1);
+            if (logs.length === 0 || wasDeletingActiveLog) {
+                state = "paused";
+                contStart = null;
+                nextWorkNotificationSeconds = notificationIntervalSeconds();
+            }
+            save();
+            renderLog();
+            renderStats();
+        };
+        actionButtons.appendChild(delBtn);
+        tdDel.appendChild(actionButtons);
+
+        // 行要素を行に追加
+        tr.appendChild(tdRenban);
+        tr.appendChild(tdStartDate);
+        tr.appendChild(tdEndDate);
+        tr.appendChild(tdType);
+        tr.appendChild(tdStart);
+        tr.appendChild(tdEnd);
+        tr.appendChild(tdTotal);
+        tr.appendChild(tdImp);
+        tr.appendChild(tdDel);
+
+        // 行を表に追加
+        tbody.appendChild(tr);
+    });
+}
+
+function toDateInputValue(date) {
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function startOfDay(date) {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+function addDays(date, amount) {
+    const result = new Date(date);
+    result.setDate(result.getDate() + amount);
+    return result;
+}
+
+function formatScheduleDate(date, includeYear = true) {
+    const weekdays = ["日", "月", "火", "水", "木", "金", "土"];
+    const datePart = includeYear
+        ? `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`
+        : `${date.getMonth() + 1}/${date.getDate()}`;
+    return `${datePart} (${weekdays[date.getDay()]})`;
+}
+
+function getScheduleRange() {
+    const selected = startOfDay(scheduleDate);
+    if (scheduleMode === "week") {
+        const mondayOffset = (selected.getDay() + 6) % 7;
+        const start = addDays(selected, -mondayOffset);
+        return { start, end: addDays(start, 7), days: 7 };
+    }
+    return { start: selected, end: addDays(selected, 1), days: 1 };
+}
+
+function getLogInterval(log) {
+    if (!log.start) return null;
+    const start = parseDateTime(log.startDate, log.start);
+    let end;
+    if (log.end) {
+        end = parseDateTime(log.endDate || log.startDate, log.end);
+        if (!log.endDate && end < start) end = new Date(end.getTime() + 86400000);
+    } else {
+        end = new Date();
+    }
+    return end > start ? { start, end } : null;
+}
+
+function scheduleTypeKey(log) {
+    return log.type === "work" ? `work:${log.categoryKey || "relaxed"}` : log.type;
+}
+
+function switchMainView(view) {
+    const views = ["log", "schedule", "automation", "restSettings", "bonusSettings", "notificationSettings"];
+    mainView = views.includes(view) ? view : "log";
+    document.getElementById("logView").hidden = mainView !== "log";
+    document.getElementById("scheduleView").hidden = mainView !== "schedule";
+    document.getElementById("automationView").hidden = mainView !== "automation";
+    document.getElementById("restSettingsView").hidden = mainView !== "restSettings";
+    document.getElementById("bonusSettingsView").hidden = mainView !== "bonusSettings";
+    document.getElementById("notificationSettingsView").hidden = mainView !== "notificationSettings";
+    if (mainView === "notificationSettings") renderNotificationSettings();
+    views.forEach(name => {
+        const button = document.getElementById(`${name}ViewButton`);
+        const active = mainView === name;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-selected", String(active));
+    });
+    localStorage.setItem("workTimerMainView", mainView);
+    if (mainView === "schedule") renderSchedule();
+}
+
+function setScheduleMode(mode) {
+    scheduleMode = mode === "week" ? "week" : "day";
+    saveSchedulePreferences();
+    renderSchedule();
+}
+
+function setScheduleUnit(unit) {
+    scheduleUnit = [1, 10, 30, 60].includes(Number(unit)) ? Number(unit) : 30;
+    saveSchedulePreferences();
+    renderSchedule();
+}
+
+function moveScheduleDate(direction) {
+    scheduleDate = addDays(scheduleDate, direction * (scheduleMode === "week" ? 7 : 1));
+    saveSchedulePreferences();
+    renderSchedule();
+}
+
+function goToToday() {
+    scheduleDate = new Date();
+    saveSchedulePreferences();
+    renderSchedule();
+}
+
+function saveSchedulePreferences() {
+    localStorage.setItem("workTimerScheduleMode", scheduleMode);
+    localStorage.setItem("workTimerScheduleUnit", String(scheduleUnit));
+    localStorage.setItem("workTimerScheduleDate", toDateInputValue(scheduleDate));
+}
+
+function getScheduleSlotHeight() {
+    if (scheduleUnit === 1) return 4;
+    if (scheduleUnit === 10) return 14;
+    if (scheduleUnit === 30) return 18;
+    return 30;
+}
+
+function formatScheduleTime(date, isDayEnd = false) {
+    if (isDayEnd) return "24:00:00";
+    return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
+function formatScheduleDuration(milliseconds) {
+    const totalMinutes = Math.floor(milliseconds / 60000);
+    return `${Math.floor(totalMinutes / 60)}時間${totalMinutes % 60}分`;
+}
+
+function renderSchedule() {
+    const grid = document.getElementById("scheduleGrid");
+    if (!grid) return;
+
+    document.querySelectorAll("[data-schedule-mode]").forEach(button => {
+        button.classList.toggle("active", button.dataset.scheduleMode === scheduleMode);
+    });
+    document.querySelectorAll("[data-schedule-unit]").forEach(button => {
+        button.classList.toggle("active", Number(button.dataset.scheduleUnit) === scheduleUnit);
+    });
+    document.getElementById("scheduleDate").value = toDateInputValue(scheduleDate);
+    document.getElementById("scheduleDateTitle").textContent = formatScheduleDate(scheduleDate);
+
+    const range = getScheduleRange();
+
+    const visibleLogs = [];
+    const totals = new Map();
+    logs.forEach(log => {
+        const interval = getLogInterval(log);
+        if (!interval) return;
+        const clippedStart = new Date(Math.max(interval.start.getTime(), range.start.getTime()));
+        const clippedEnd = new Date(Math.min(interval.end.getTime(), range.end.getTime()));
+        if (clippedEnd <= clippedStart) return;
+        visibleLogs.push({ log, start: clippedStart, end: clippedEnd });
+        const key = scheduleTypeKey(log);
+        totals.set(key, (totals.get(key) || 0) + Math.floor((clippedEnd - clippedStart) / 1000));
+    });
+    renderScheduleSummary(totals, visibleLogs);
+
+    grid.innerHTML = "";
+    grid.style.setProperty("--day-count", String(range.days));
+    grid.style.setProperty("--slot-minutes", String(scheduleUnit));
+    const slotHeight = getScheduleSlotHeight();
+    grid.style.setProperty("--slot-height", `${slotHeight}px`);
+    grid.style.setProperty("--hour-height", `${60 / scheduleUnit * slotHeight}px`);
+
+    const corner = document.createElement("div");
+    corner.className = "schedule-corner";
+    grid.appendChild(corner);
+    const todayStart = startOfDay(new Date()).getTime();
+    for (let dayIndex = 0; dayIndex < range.days; dayIndex++) {
+        const date = addDays(range.start, dayIndex);
+        const header = document.createElement("div");
+        header.className = "schedule-day-header";
+        if (date.getTime() === todayStart) header.classList.add("today");
+        header.textContent = formatScheduleDate(date, false);
+        grid.appendChild(header);
+    }
+
+    const timeAxis = document.createElement("div");
+    timeAxis.className = "schedule-time-axis";
+    for (let hour = 0; hour < 24; hour++) {
+        const label = document.createElement("span");
+        label.className = "schedule-time-label";
+        label.style.top = `${hour / 24 * 100}%`;
+        label.textContent = `${pad(hour)}:00`;
+        timeAxis.appendChild(label);
+    }
+    grid.appendChild(timeAxis);
+
+    for (let dayIndex = 0; dayIndex < range.days; dayIndex++) {
+        const dayStart = addDays(range.start, dayIndex);
+        const dayEnd = addDays(dayStart, 1);
+        const column = document.createElement("div");
+        column.className = "schedule-day-column";
+        if (dayStart.getTime() === todayStart) column.classList.add("today");
+
+        visibleLogs.forEach(item => {
+            const eventStart = new Date(Math.max(item.start.getTime(), dayStart.getTime()));
+            const eventEnd = new Date(Math.min(item.end.getTime(), dayEnd.getTime()));
+            if (eventEnd <= eventStart) return;
+            const startMinutes = (eventStart - dayStart) / 60000;
+            const durationMinutes = (eventEnd - eventStart) / 60000;
+            const event = document.createElement("div");
+            event.className = "schedule-event";
+            event.style.top = `${startMinutes / scheduleUnit * slotHeight}px`;
+            event.style.height = `${Math.max(4, durationMinutes / scheduleUnit * slotHeight)}px`;
+            event.style.setProperty("--event-color", SCHEDULE_COLORS[scheduleTypeKey(item.log)] || "#94a3b8");
+            const startTime = formatScheduleTime(eventStart);
+            const endTime = formatScheduleTime(eventEnd, eventEnd.getTime() === dayEnd.getTime());
+            const duration = formatScheduleDuration(eventEnd - eventStart);
+            event.title = `${typeToLabel(item.log.type, item.log)} ${startTime} ~ ${endTime}（${duration}）`;
+            const name = document.createElement("strong");
+            name.textContent = typeToLabel(item.log.type, item.log);
+            const time = document.createElement("span");
+            time.className = "schedule-event-time";
+            time.textContent = `${startTime} ~ ${endTime}（${duration}）`;
+            event.append(name, time);
+            column.appendChild(event);
+        });
+        grid.appendChild(column);
+    }
+}
+
+function renderScheduleSummary(totals, visibleLogs) {
+    const summary = document.getElementById("scheduleSummary");
+    summary.innerHTML = "";
+    if (visibleLogs.length === 0) {
+        const empty = document.createElement("span");
+        empty.className = "schedule-empty";
+        empty.textContent = "この期間の記録はありません";
+        summary.appendChild(empty);
+        return;
+    }
+    LOG_TYPE_OPTIONS.forEach(option => {
+        const seconds = totals.get(option.value);
+        if (!seconds) return;
+        const item = document.createElement("div");
+        item.className = "summary-item";
+        item.style.setProperty("--event-color", SCHEDULE_COLORS[option.value]);
+        const label = document.createElement("span");
+        label.textContent = option.label;
+        const duration = document.createElement("strong");
+        duration.textContent = format(seconds);
+        item.append(label, duration);
+        summary.appendChild(item);
+    });
+}
+
+// 統計表示更新(基本情報は常に更新)
+function renderStats() {
+    updateStatsPeriodButtons();
+    const calculationPeriod = statsPeriod === "today" ? "today" : "all";
+    const averageDivisor = statsPeriod === "average" ? Math.max(1, getRecordedDayCount()) : 1;
+    let statusText;
+    if (state === "work") {
+        const activeLog = logs.length > 0 ? logs[logs.length - 1] : null;
+        statusText = activeLog ? typeToLabel("work", activeLog) : "まったり作業";
+    }
+    else if (DAILY_KEYS.has(state)) statusText = typeToLabel(state, {});
+    else statusText = typeToLabel(state, {});
+    document.getElementById("status").textContent = statusText;
+
+    let totalWork = 0, totalBreak = 0, totalPaused = 0;
+    const workTotals = { strict: 0, focused: 0, relaxed: 0 };
+    const allDurations = Object.fromEntries(
+        ["work:strict", "work:focused", "work:relaxed", "game", "outing", "video", "exercise", "development", "chores", "job", "secret", "sleep", "meal", "reflection", "break", "paused"]
+            .map(key => [key, 0])
+    );
+
+    let totalsDaily = {
+        game: 0, outing: 0, video: 0, exercise: 0, development: 0, chores: 0, job: 0, secret: 0, sleep: 0, meal: 0, reflection: 0
+    };
+
+    logs.forEach(log => {
+        if (!log.start) return;
+
+        const diff = getLogDurationForStats(log, calculationPeriod);
+        const fullDiff = getLogDurationForStats(log, "all");
+
+        if (log.type === "work") {
+            totalWork += diff;
+            const categoryKey = Object.hasOwn(workTotals, log.categoryKey) ? log.categoryKey : "relaxed";
+            workTotals[categoryKey] += diff;
+            allDurations[`work:${categoryKey}`] += fullDiff;
+        } else if (log.type === "break") {
+            totalBreak += diff;
+            allDurations.break += fullDiff;
+        } else if (log.type === "paused") {
+            totalPaused += diff;
+            allDurations.paused += fullDiff;
+        } else if (DAILY_KEYS.has(log.type)) {
+            totalsDaily[log.type] += diff;
+            allDurations[log.type] += fullDiff;
+        }
+    });
+
+    if (statsPeriod === "average") {
+        totalWork = Math.floor(totalWork / averageDivisor);
+        totalBreak = Math.floor(totalBreak / averageDivisor);
+        totalPaused = Math.floor(totalPaused / averageDivisor);
+        Object.keys(totalsDaily).forEach(key => {
+            totalsDaily[key] = Math.floor(totalsDaily[key] / averageDivisor);
+        });
+    }
+
+    document.getElementById("totalWork").textContent = format(totalWork);
+    document.getElementById("totalBreak").textContent = format(totalBreak);
+    document.getElementById("totalPaused").textContent = format(totalPaused);
+
+    document.getElementById("totalGame").textContent = format(totalsDaily.game);
+    document.getElementById("totalOuting").textContent = format(totalsDaily.outing);
+    document.getElementById("totalVideo").textContent = format(totalsDaily.video);
+    document.getElementById("totalExercise").textContent = format(totalsDaily.exercise);
+    document.getElementById("totalDevelopment").textContent = format(totalsDaily.development);
+    document.getElementById("totalJob").textContent = format(totalsDaily.job);
+    document.getElementById("totalSecret").textContent = format(totalsDaily.secret);
+    document.getElementById("totalSleep").textContent = format(totalsDaily.sleep);
+    document.getElementById("totalMeal").textContent = format(totalsDaily.meal);
+    document.getElementById("totalReflection").textContent = format(totalsDaily.reflection);
+    document.getElementById("totalChores").textContent = format(totalsDaily.chores);
+
+    let cont = 0;
+    if (state === "work" && contStart) {
+        cont = Math.floor((Date.now() - contStart) / 1000);
+        if (cont >= nextWorkNotificationSeconds) {
+            // Send at most one notification after background throttling; skip missed intervals.
+            nextWorkNotificationSeconds = cont + notificationIntervalSeconds();
+            showWorkNotification();
+        }
+    }
+    document.getElementById("contWork").textContent = format(cont);
+
+    let totalRest = 0;
+    let usedRest = 0;
+    Object.entries(restSettings).forEach(([key, setting]) => {
+        const adjustment = Math.floor((allDurations[key] || 0) / setting.interval) * setting.amount;
+        if (setting.direction > 0) totalRest += adjustment;
+        else usedRest += adjustment;
+    });
+    bonusSettings.forEach(setting => {
+        const intervalSeconds = setting.intervalMinutes * 60;
+        const allWork = allDurations["work:strict"] + allDurations["work:focused"] + allDurations["work:relaxed"];
+        totalRest += Math.floor(allWork / intervalSeconds) * setting.amountMinutes * 60;
+    });
+
+    // 自由時間の実績は、減算設定された全モードの合計。
+    let remain = totalRest - usedRest;
+    document.getElementById("totalFreeTimeEntitlement").textContent = format(Math.floor(totalRest));
+    document.getElementById("totalFreeTimeUsed").textContent = format(Math.floor(usedRest));
+    document.getElementById("remainingFreeTime").textContent = format(Math.floor(remain));
+
+    if (mainView === "schedule") renderSchedule();
+
+}
+
+/// 保存
+function save() {
+
+
+    localStorage.setItem("workTimerLogs", JSON.stringify(logs));
+    localStorage.setItem("workTimerState", state);
+    localStorage.setItem("workTimerRestSettings", JSON.stringify(restSettings));
+    localStorage.setItem("workTimerBonusSettings", JSON.stringify(bonusSettings));
+    localStorage.setItem("workTimerNotificationSettings", JSON.stringify(notificationSettings));
+
+    ["cat-daily", "cat-work"].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        localStorage.setItem("workTimerCollapse_" + id, el.dataset.collapsed === "true" ? "1" : "0");
+    });
+
+    ["panel-basic", "panel-switch"].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        localStorage.setItem("workTimerPanel_" + id, el.dataset.collapsed === "true" ? "1" : "0");
+    });
+}
+
+// 読み込み
+function load() {
+    try {
+        const stored = JSON.parse(localStorage.getItem("workTimerNotificationSettings") || "null");
+        if (stored && typeof stored === "object") {
+            const number = Number(stored.intervalMinutes);
+            notificationSettings = {
+                enabled: typeof stored.enabled === "boolean" ? stored.enabled : true,
+                intervalMinutes: Number.isFinite(number) && number >= 1 ? Math.min(1440, Math.floor(number)) : 25
+            };
+        }
+    } catch { /* Keep the default notification settings if saved data is invalid. */ }
+    nextWorkNotificationSeconds = notificationIntervalSeconds();
+    let l = localStorage.getItem("workTimerLogs");
+    if (l) {
+        logs = JSON.parse(l).map(log => {
+            if (!log.startDate && log.date) log.startDate = log.date;
+            if (!log.startDate && !log.isEmptyRow) log.startDate = today();
+            if (!log.endDate && log.end) log.endDate = log.startDate;
+            // v2.9より前の作業ログは「まったり作業」として引き継ぐ
+            if (log.type === "work" && !["strict", "focused", "relaxed"].includes(log.categoryKey)) {
+                log.categoryKey = "relaxed";
+                log.categoryLabel = "まったり作業";
+            }
+            return log;
+        });
+    }
+
+    let s = localStorage.getItem("workTimerState");
+    if (s) state = s;
+
+    const storedMainView = localStorage.getItem("workTimerMainView");
+    mainView = ["log", "schedule", "automation", "restSettings", "bonusSettings", "notificationSettings"].includes(storedMainView) ? storedMainView : "log";
+    const storedStatsPeriod = localStorage.getItem("workTimerStatsPeriod");
+    statsPeriod = ["today", "all", "average"].includes(storedStatsPeriod) ? storedStatsPeriod : "all";
+    scheduleMode = localStorage.getItem("workTimerScheduleMode") === "week" ? "week" : "day";
+    const storedUnit = Number(localStorage.getItem("workTimerScheduleUnit"));
+    scheduleUnit = [1, 10, 30, 60].includes(storedUnit) ? storedUnit : 30;
+    const storedScheduleDate = localStorage.getItem("workTimerScheduleDate");
+    if (/^\d{4}-\d{2}-\d{2}$/.test(storedScheduleDate || "")) {
+        const [year, month, day] = storedScheduleDate.split("-").map(Number);
+        scheduleDate = new Date(year, month - 1, day);
+    }
+
+    const storedSettings = localStorage.getItem("workTimerRestSettings");
+    if (storedSettings) {
+        try {
+            const parsed = JSON.parse(storedSettings);
+            Object.keys(restSettings).forEach(key => {
+                const stored = parsed[key];
+                if (!stored) return;
+                restSettings[key].interval = Math.max(1, Math.floor(Number(stored.interval) || 1));
+                restSettings[key].amount = Math.max(1, Math.floor(Number(stored.amount) || 1));
+                restSettings[key].direction = Number(stored.direction) === -1 ? -1 : 1;
+            });
+        } catch {
+            restSettings = createDefaultRestSettings();
+        }
+    }
+
+    const storedBonusSettings = localStorage.getItem("workTimerBonusSettings");
+    if (storedBonusSettings) {
+        try {
+            const parsed = JSON.parse(storedBonusSettings);
+            if (Array.isArray(parsed)) {
+                bonusSettings = parsed.filter(setting => setting && typeof setting === "object").map((stored, index) => ({
+                    label: typeof stored.label === "string" && stored.label.trim()
+                        ? stored.label.trim() : (DEFAULT_BONUS_SETTINGS[index]?.label || `ボーナス${index + 1}`),
+                    intervalMinutes: Number.isFinite(Number(stored.intervalMinutes)) ? Math.max(1, Math.floor(Number(stored.intervalMinutes))) : 1,
+                    amountMinutes: Number.isFinite(Number(stored.amountMinutes)) ? Math.max(1, Math.floor(Number(stored.amountMinutes))) : 1
+                }));
+            }
+        } catch {
+            bonusSettings = createDefaultBonusSettings();
+        }
+    }
+
+    ["cat-daily", "cat-work"].forEach(id => {
+        const v = localStorage.getItem("workTimerCollapse_" + id);
+        if (v === null) return;
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.dataset.collapsed = (v === "1") ? "true" : "false";
+    });
+
+    ["panel-basic", "panel-switch"].forEach(id => {
+        const v = localStorage.getItem("workTimerPanel_" + id);
+        if (v === null) return;
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.dataset.collapsed = (v === "1") ? "true" : "false";
+    });
+}
+
+// ウィンドウ閉じる前の確認
+window.addEventListener("beforeunload", function (e) {
+    e.preventDefault();
+    e.returnValue = "閉じますか？記録は保存されますが進行中の作業は止まります。";
+});
+
+// Request permission only through a user action in the notification settings.
+window.addEventListener("focus", () => renderNotificationSettings());
+document.getElementById("notificationsEnabled").addEventListener("change", event => updateNotificationsEnabled(event.target.checked));
+document.getElementById("notificationInterval").addEventListener("change", event => updateNotificationInterval(event.target.value));
+document.getElementById("notificationPermissionButton").addEventListener("click", requestWorkNotificationPermission);
+
+const csvImportInput = document.getElementById("csvImportInput");
+if (csvImportInput) {
+    csvImportInput.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) importCSV(file);
+    });
+}
+
+const scheduleDateInput = document.getElementById("scheduleDate");
+if (scheduleDateInput) {
+    scheduleDateInput.addEventListener("change", (event) => {
+        if (!event.target.value) return;
+        const [year, month, day] = event.target.value.split("-").map(Number);
+        scheduleDate = new Date(year, month - 1, day);
+        saveSchedulePreferences();
+        renderSchedule();
+    });
+}
+
+load();
+renderNotificationSettings();
+renderRestSettings();
+renderBonusSettings();
+renderLog();
+renderStats();
+switchMainView(mainView);
+setInterval(() => { renderStats(); }, 1000);
+
+// Reuse the existing state/category format so scheduled work contributes to free time.
+Promise.resolve().then(() => {
+// Japanese holiday data (1970–2050), including substitute and citizens’ holidays.
+// Source: holiday-jp/holiday_jp, holidays.yml, commit f9d2e3c5c1347103ead5f12c588e4a69178b911c
+// https://github.com/holiday-jp/holiday_jp — MIT license: ../licenses/holiday-jp.txt
+const HOLIDAY_FIRST_YEAR = 1970;
+const HOLIDAY_LAST_YEAR = 2050;
+const holidays = {
+  "1970-01-01": "元日",
+  "1970-01-15": "成人の日",
+  "1970-02-11": "建国記念の日",
+  "1970-03-21": "春分の日",
+  "1970-04-29": "天皇誕生日",
+  "1970-05-03": "憲法記念日",
+  "1970-05-05": "こどもの日",
+  "1970-09-15": "敬老の日",
+  "1970-09-23": "秋分の日",
+  "1970-10-10": "体育の日",
+  "1970-11-03": "文化の日",
+  "1970-11-23": "勤労感謝の日",
+  "1971-01-01": "元日",
+  "1971-01-15": "成人の日",
+  "1971-02-11": "建国記念の日",
+  "1971-03-21": "春分の日",
+  "1971-04-29": "天皇誕生日",
+  "1971-05-03": "憲法記念日",
+  "1971-05-05": "こどもの日",
+  "1971-09-15": "敬老の日",
+  "1971-09-24": "秋分の日",
+  "1971-10-10": "体育の日",
+  "1971-11-03": "文化の日",
+  "1971-11-23": "勤労感謝の日",
+  "1972-01-01": "元日",
+  "1972-01-15": "成人の日",
+  "1972-02-11": "建国記念の日",
+  "1972-03-20": "春分の日",
+  "1972-04-29": "天皇誕生日",
+  "1972-05-03": "憲法記念日",
+  "1972-05-05": "こどもの日",
+  "1972-09-15": "敬老の日",
+  "1972-09-23": "秋分の日",
+  "1972-10-10": "体育の日",
+  "1972-11-03": "文化の日",
+  "1972-11-23": "勤労感謝の日",
+  "1973-01-01": "元日",
+  "1973-01-15": "成人の日",
+  "1973-02-11": "建国記念の日",
+  "1973-03-21": "春分の日",
+  "1973-04-29": "天皇誕生日",
+  "1973-04-30": "天皇誕生日 振替休日",
+  "1973-05-03": "憲法記念日",
+  "1973-05-05": "こどもの日",
+  "1973-09-15": "敬老の日",
+  "1973-09-23": "秋分の日",
+  "1973-09-24": "秋分の日 振替休日",
+  "1973-10-10": "体育の日",
+  "1973-11-03": "文化の日",
+  "1973-11-23": "勤労感謝の日",
+  "1974-01-01": "元日",
+  "1974-01-15": "成人の日",
+  "1974-02-11": "建国記念の日",
+  "1974-03-21": "春分の日",
+  "1974-04-29": "天皇誕生日",
+  "1974-05-03": "憲法記念日",
+  "1974-05-05": "こどもの日",
+  "1974-05-06": "こどもの日 振替休日",
+  "1974-09-15": "敬老の日",
+  "1974-09-16": "敬老の日 振替休日",
+  "1974-09-23": "秋分の日",
+  "1974-10-10": "体育の日",
+  "1974-11-03": "文化の日",
+  "1974-11-04": "文化の日 振替休日",
+  "1974-11-23": "勤労感謝の日",
+  "1975-01-01": "元日",
+  "1975-01-15": "成人の日",
+  "1975-02-11": "建国記念の日",
+  "1975-03-21": "春分の日",
+  "1975-04-29": "天皇誕生日",
+  "1975-05-03": "憲法記念日",
+  "1975-05-05": "こどもの日",
+  "1975-09-15": "敬老の日",
+  "1975-09-24": "秋分の日",
+  "1975-10-10": "体育の日",
+  "1975-11-03": "文化の日",
+  "1975-11-23": "勤労感謝の日",
+  "1975-11-24": "勤労感謝の日 振替休日",
+  "1976-01-01": "元日",
+  "1976-01-15": "成人の日",
+  "1976-02-11": "建国記念の日",
+  "1976-03-20": "春分の日",
+  "1976-04-29": "天皇誕生日",
+  "1976-05-03": "憲法記念日",
+  "1976-05-05": "こどもの日",
+  "1976-09-15": "敬老の日",
+  "1976-09-23": "秋分の日",
+  "1976-10-10": "体育の日",
+  "1976-10-11": "体育の日 振替休日",
+  "1976-11-03": "文化の日",
+  "1976-11-23": "勤労感謝の日",
+  "1977-01-01": "元日",
+  "1977-01-15": "成人の日",
+  "1977-02-11": "建国記念の日",
+  "1977-03-21": "春分の日",
+  "1977-04-29": "天皇誕生日",
+  "1977-05-03": "憲法記念日",
+  "1977-05-05": "こどもの日",
+  "1977-09-15": "敬老の日",
+  "1977-09-23": "秋分の日",
+  "1977-10-10": "体育の日",
+  "1977-11-03": "文化の日",
+  "1977-11-23": "勤労感謝の日",
+  "1978-01-01": "元日",
+  "1978-01-02": "元日 振替休日",
+  "1978-01-15": "成人の日",
+  "1978-01-16": "成人の日 振替休日",
+  "1978-02-11": "建国記念の日",
+  "1978-03-21": "春分の日",
+  "1978-04-29": "天皇誕生日",
+  "1978-05-03": "憲法記念日",
+  "1978-05-05": "こどもの日",
+  "1978-09-15": "敬老の日",
+  "1978-09-23": "秋分の日",
+  "1978-10-10": "体育の日",
+  "1978-11-03": "文化の日",
+  "1978-11-23": "勤労感謝の日",
+  "1979-01-01": "元日",
+  "1979-01-15": "成人の日",
+  "1979-02-11": "建国記念の日",
+  "1979-02-12": "建国記念の日 振替休日",
+  "1979-03-21": "春分の日",
+  "1979-04-29": "天皇誕生日",
+  "1979-04-30": "天皇誕生日 振替休日",
+  "1979-05-03": "憲法記念日",
+  "1979-05-05": "こどもの日",
+  "1979-09-15": "敬老の日",
+  "1979-09-24": "秋分の日",
+  "1979-10-10": "体育の日",
+  "1979-11-03": "文化の日",
+  "1979-11-23": "勤労感謝の日",
+  "1980-01-01": "元日",
+  "1980-01-15": "成人の日",
+  "1980-02-11": "建国記念の日",
+  "1980-03-20": "春分の日",
+  "1980-04-29": "天皇誕生日",
+  "1980-05-03": "憲法記念日",
+  "1980-05-05": "こどもの日",
+  "1980-09-15": "敬老の日",
+  "1980-09-23": "秋分の日",
+  "1980-10-10": "体育の日",
+  "1980-11-03": "文化の日",
+  "1980-11-23": "勤労感謝の日",
+  "1980-11-24": "勤労感謝の日 振替休日",
+  "1981-01-01": "元日",
+  "1981-01-15": "成人の日",
+  "1981-02-11": "建国記念の日",
+  "1981-03-21": "春分の日",
+  "1981-04-29": "天皇誕生日",
+  "1981-05-03": "憲法記念日",
+  "1981-05-04": "憲法記念日 振替休日",
+  "1981-05-05": "こどもの日",
+  "1981-09-15": "敬老の日",
+  "1981-09-23": "秋分の日",
+  "1981-10-10": "体育の日",
+  "1981-11-03": "文化の日",
+  "1981-11-23": "勤労感謝の日",
+  "1982-01-01": "元日",
+  "1982-01-15": "成人の日",
+  "1982-02-11": "建国記念の日",
+  "1982-03-21": "春分の日",
+  "1982-03-22": "春分の日 振替休日",
+  "1982-04-29": "天皇誕生日",
+  "1982-05-03": "憲法記念日",
+  "1982-05-05": "こどもの日",
+  "1982-09-15": "敬老の日",
+  "1982-09-23": "秋分の日",
+  "1982-10-10": "体育の日",
+  "1982-10-11": "体育の日 振替休日",
+  "1982-11-03": "文化の日",
+  "1982-11-23": "勤労感謝の日",
+  "1983-01-01": "元日",
+  "1983-01-15": "成人の日",
+  "1983-02-11": "建国記念の日",
+  "1983-03-21": "春分の日",
+  "1983-04-29": "天皇誕生日",
+  "1983-05-03": "憲法記念日",
+  "1983-05-05": "こどもの日",
+  "1983-09-15": "敬老の日",
+  "1983-09-23": "秋分の日",
+  "1983-10-10": "体育の日",
+  "1983-11-03": "文化の日",
+  "1983-11-23": "勤労感謝の日",
+  "1984-01-01": "元日",
+  "1984-01-02": "元日 振替休日",
+  "1984-01-15": "成人の日",
+  "1984-01-16": "成人の日 振替休日",
+  "1984-02-11": "建国記念の日",
+  "1984-03-20": "春分の日",
+  "1984-04-29": "天皇誕生日",
+  "1984-04-30": "天皇誕生日 振替休日",
+  "1984-05-03": "憲法記念日",
+  "1984-05-05": "こどもの日",
+  "1984-09-15": "敬老の日",
+  "1984-09-23": "秋分の日",
+  "1984-09-24": "秋分の日 振替休日",
+  "1984-10-10": "体育の日",
+  "1984-11-03": "文化の日",
+  "1984-11-23": "勤労感謝の日",
+  "1985-01-01": "元日",
+  "1985-01-15": "成人の日",
+  "1985-02-11": "建国記念の日",
+  "1985-03-21": "春分の日",
+  "1985-04-29": "天皇誕生日",
+  "1985-05-03": "憲法記念日",
+  "1985-05-05": "こどもの日",
+  "1985-05-06": "こどもの日 振替休日",
+  "1985-09-15": "敬老の日",
+  "1985-09-16": "敬老の日 振替休日",
+  "1985-09-23": "秋分の日",
+  "1985-10-10": "体育の日",
+  "1985-11-03": "文化の日",
+  "1985-11-04": "文化の日 振替休日",
+  "1985-11-23": "勤労感謝の日",
+  "1986-01-01": "元日",
+  "1986-01-15": "成人の日",
+  "1986-02-11": "建国記念の日",
+  "1986-03-21": "春分の日",
+  "1986-04-29": "天皇誕生日",
+  "1986-05-03": "憲法記念日",
+  "1986-05-05": "こどもの日",
+  "1986-09-15": "敬老の日",
+  "1986-09-23": "秋分の日",
+  "1986-10-10": "体育の日",
+  "1986-11-03": "文化の日",
+  "1986-11-23": "勤労感謝の日",
+  "1986-11-24": "勤労感謝の日 振替休日",
+  "1987-01-01": "元日",
+  "1987-01-15": "成人の日",
+  "1987-02-11": "建国記念の日",
+  "1987-03-21": "春分の日",
+  "1987-04-29": "天皇誕生日",
+  "1987-05-03": "憲法記念日",
+  "1987-05-04": "憲法記念日 振替休日",
+  "1987-05-05": "こどもの日",
+  "1987-09-15": "敬老の日",
+  "1987-09-23": "秋分の日",
+  "1987-10-10": "体育の日",
+  "1987-11-03": "文化の日",
+  "1987-11-23": "勤労感謝の日",
+  "1988-01-01": "元日",
+  "1988-01-15": "成人の日",
+  "1988-02-11": "建国記念の日",
+  "1988-03-20": "春分の日",
+  "1988-03-21": "春分の日 振替休日",
+  "1988-04-29": "天皇誕生日",
+  "1988-05-03": "憲法記念日",
+  "1988-05-04": "休日",
+  "1988-05-05": "こどもの日",
+  "1988-09-15": "敬老の日",
+  "1988-09-23": "秋分の日",
+  "1988-10-10": "体育の日",
+  "1988-11-03": "文化の日",
+  "1988-11-23": "勤労感謝の日",
+  "1989-01-01": "元日",
+  "1989-01-02": "元日 振替休日",
+  "1989-01-15": "成人の日",
+  "1989-01-16": "成人の日 振替休日",
+  "1989-02-11": "建国記念の日",
+  "1989-02-24": "大喪の礼",
+  "1989-03-21": "春分の日",
+  "1989-04-29": "みどりの日",
+  "1989-05-03": "憲法記念日",
+  "1989-05-04": "休日",
+  "1989-05-05": "こどもの日",
+  "1989-09-15": "敬老の日",
+  "1989-09-23": "秋分の日",
+  "1989-10-10": "体育の日",
+  "1989-11-03": "文化の日",
+  "1989-11-23": "勤労感謝の日",
+  "1989-12-23": "天皇誕生日",
+  "1990-01-01": "元日",
+  "1990-01-15": "成人の日",
+  "1990-02-11": "建国記念の日",
+  "1990-02-12": "建国記念の日 振替休日",
+  "1990-03-21": "春分の日",
+  "1990-04-29": "みどりの日",
+  "1990-04-30": "みどりの日 振替休日",
+  "1990-05-03": "憲法記念日",
+  "1990-05-04": "休日",
+  "1990-05-05": "こどもの日",
+  "1990-09-15": "敬老の日",
+  "1990-09-23": "秋分の日",
+  "1990-09-24": "秋分の日 振替休日",
+  "1990-10-10": "体育の日",
+  "1990-11-03": "文化の日",
+  "1990-11-12": "即位礼正殿の儀",
+  "1990-11-23": "勤労感謝の日",
+  "1990-12-23": "天皇誕生日",
+  "1990-12-24": "天皇誕生日 振替休日",
+  "1991-01-01": "元日",
+  "1991-01-15": "成人の日",
+  "1991-02-11": "建国記念の日",
+  "1991-03-21": "春分の日",
+  "1991-04-29": "みどりの日",
+  "1991-05-03": "憲法記念日",
+  "1991-05-04": "休日",
+  "1991-05-05": "こどもの日",
+  "1991-05-06": "こどもの日 振替休日",
+  "1991-09-15": "敬老の日",
+  "1991-09-16": "敬老の日 振替休日",
+  "1991-09-23": "秋分の日",
+  "1991-10-10": "体育の日",
+  "1991-11-03": "文化の日",
+  "1991-11-04": "文化の日 振替休日",
+  "1991-11-23": "勤労感謝の日",
+  "1991-12-23": "天皇誕生日",
+  "1992-01-01": "元日",
+  "1992-01-15": "成人の日",
+  "1992-02-11": "建国記念の日",
+  "1992-03-20": "春分の日",
+  "1992-04-29": "みどりの日",
+  "1992-05-03": "憲法記念日",
+  "1992-05-04": "憲法記念日 振替休日",
+  "1992-05-05": "こどもの日",
+  "1992-09-15": "敬老の日",
+  "1992-09-23": "秋分の日",
+  "1992-10-10": "体育の日",
+  "1992-11-03": "文化の日",
+  "1992-11-23": "勤労感謝の日",
+  "1992-12-23": "天皇誕生日",
+  "1993-01-01": "元日",
+  "1993-01-15": "成人の日",
+  "1993-02-11": "建国記念の日",
+  "1993-03-20": "春分の日",
+  "1993-04-29": "みどりの日",
+  "1993-05-03": "憲法記念日",
+  "1993-05-04": "休日",
+  "1993-05-05": "こどもの日",
+  "1993-06-09": "結婚の儀",
+  "1993-09-15": "敬老の日",
+  "1993-09-23": "秋分の日",
+  "1993-10-10": "体育の日",
+  "1993-10-11": "体育の日 振替休日",
+  "1993-11-03": "文化の日",
+  "1993-11-23": "勤労感謝の日",
+  "1993-12-23": "天皇誕生日",
+  "1994-01-01": "元日",
+  "1994-01-15": "成人の日",
+  "1994-02-11": "建国記念の日",
+  "1994-03-21": "春分の日",
+  "1994-04-29": "みどりの日",
+  "1994-05-03": "憲法記念日",
+  "1994-05-04": "休日",
+  "1994-05-05": "こどもの日",
+  "1994-09-15": "敬老の日",
+  "1994-09-23": "秋分の日",
+  "1994-10-10": "体育の日",
+  "1994-11-03": "文化の日",
+  "1994-11-23": "勤労感謝の日",
+  "1994-12-23": "天皇誕生日",
+  "1995-01-01": "元日",
+  "1995-01-02": "元日 振替休日",
+  "1995-01-15": "成人の日",
+  "1995-01-16": "成人の日 振替休日",
+  "1995-02-11": "建国記念の日",
+  "1995-03-21": "春分の日",
+  "1995-04-29": "みどりの日",
+  "1995-05-03": "憲法記念日",
+  "1995-05-04": "休日",
+  "1995-05-05": "こどもの日",
+  "1995-09-15": "敬老の日",
+  "1995-09-23": "秋分の日",
+  "1995-10-10": "体育の日",
+  "1995-11-03": "文化の日",
+  "1995-11-23": "勤労感謝の日",
+  "1995-12-23": "天皇誕生日",
+  "1996-01-01": "元日",
+  "1996-01-15": "成人の日",
+  "1996-02-11": "建国記念の日",
+  "1996-02-12": "建国記念の日 振替休日",
+  "1996-03-20": "春分の日",
+  "1996-04-29": "みどりの日",
+  "1996-05-03": "憲法記念日",
+  "1996-05-04": "休日",
+  "1996-05-05": "こどもの日",
+  "1996-05-06": "こどもの日 振替休日",
+  "1996-07-20": "海の日",
+  "1996-09-15": "敬老の日",
+  "1996-09-16": "敬老の日 振替休日",
+  "1996-09-23": "秋分の日",
+  "1996-10-10": "体育の日",
+  "1996-11-03": "文化の日",
+  "1996-11-04": "文化の日 振替休日",
+  "1996-11-23": "勤労感謝の日",
+  "1996-12-23": "天皇誕生日",
+  "1997-01-01": "元日",
+  "1997-01-15": "成人の日",
+  "1997-02-11": "建国記念の日",
+  "1997-03-20": "春分の日",
+  "1997-04-29": "みどりの日",
+  "1997-05-03": "憲法記念日",
+  "1997-05-05": "こどもの日",
+  "1997-07-20": "海の日",
+  "1997-07-21": "海の日 振替休日",
+  "1997-09-15": "敬老の日",
+  "1997-09-23": "秋分の日",
+  "1997-10-10": "体育の日",
+  "1997-11-03": "文化の日",
+  "1997-11-23": "勤労感謝の日",
+  "1997-11-24": "勤労感謝の日 振替休日",
+  "1997-12-23": "天皇誕生日",
+  "1998-01-01": "元日",
+  "1998-01-15": "成人の日",
+  "1998-02-11": "建国記念の日",
+  "1998-03-21": "春分の日",
+  "1998-04-29": "みどりの日",
+  "1998-05-03": "憲法記念日",
+  "1998-05-04": "憲法記念日 振替休日",
+  "1998-05-05": "こどもの日",
+  "1998-07-20": "海の日",
+  "1998-09-15": "敬老の日",
+  "1998-09-23": "秋分の日",
+  "1998-10-10": "体育の日",
+  "1998-11-03": "文化の日",
+  "1998-11-23": "勤労感謝の日",
+  "1998-12-23": "天皇誕生日",
+  "1999-01-01": "元日",
+  "1999-01-15": "成人の日",
+  "1999-02-11": "建国記念の日",
+  "1999-03-21": "春分の日",
+  "1999-03-22": "春分の日 振替休日",
+  "1999-04-29": "みどりの日",
+  "1999-05-03": "憲法記念日",
+  "1999-05-04": "休日",
+  "1999-05-05": "こどもの日",
+  "1999-07-20": "海の日",
+  "1999-09-15": "敬老の日",
+  "1999-09-23": "秋分の日",
+  "1999-10-10": "体育の日",
+  "1999-10-11": "体育の日 振替休日",
+  "1999-11-03": "文化の日",
+  "1999-11-23": "勤労感謝の日",
+  "1999-12-23": "天皇誕生日",
+  "2000-01-01": "元日",
+  "2000-01-10": "成人の日",
+  "2000-02-11": "建国記念の日",
+  "2000-03-20": "春分の日",
+  "2000-04-29": "みどりの日",
+  "2000-05-03": "憲法記念日",
+  "2000-05-04": "休日",
+  "2000-05-05": "こどもの日",
+  "2000-07-20": "海の日",
+  "2000-09-15": "敬老の日",
+  "2000-09-23": "秋分の日",
+  "2000-10-09": "体育の日",
+  "2000-11-03": "文化の日",
+  "2000-11-23": "勤労感謝の日",
+  "2000-12-23": "天皇誕生日",
+  "2001-01-01": "元日",
+  "2001-01-08": "成人の日",
+  "2001-02-11": "建国記念の日",
+  "2001-02-12": "建国記念の日 振替休日",
+  "2001-03-20": "春分の日",
+  "2001-04-29": "みどりの日",
+  "2001-04-30": "みどりの日 振替休日",
+  "2001-05-03": "憲法記念日",
+  "2001-05-04": "休日",
+  "2001-05-05": "こどもの日",
+  "2001-07-20": "海の日",
+  "2001-09-15": "敬老の日",
+  "2001-09-23": "秋分の日",
+  "2001-09-24": "秋分の日 振替休日",
+  "2001-10-08": "体育の日",
+  "2001-11-03": "文化の日",
+  "2001-11-23": "勤労感謝の日",
+  "2001-12-23": "天皇誕生日",
+  "2001-12-24": "天皇誕生日 振替休日",
+  "2002-01-01": "元日",
+  "2002-01-14": "成人の日",
+  "2002-02-11": "建国記念の日",
+  "2002-03-21": "春分の日",
+  "2002-04-29": "みどりの日",
+  "2002-05-03": "憲法記念日",
+  "2002-05-04": "休日",
+  "2002-05-05": "こどもの日",
+  "2002-05-06": "こどもの日 振替休日",
+  "2002-07-20": "海の日",
+  "2002-09-15": "敬老の日",
+  "2002-09-16": "敬老の日 振替休日",
+  "2002-09-23": "秋分の日",
+  "2002-10-14": "体育の日",
+  "2002-11-03": "文化の日",
+  "2002-11-04": "文化の日 振替休日",
+  "2002-11-23": "勤労感謝の日",
+  "2002-12-23": "天皇誕生日",
+  "2003-01-01": "元日",
+  "2003-01-13": "成人の日",
+  "2003-02-11": "建国記念の日",
+  "2003-03-21": "春分の日",
+  "2003-04-29": "みどりの日",
+  "2003-05-03": "憲法記念日",
+  "2003-05-05": "こどもの日",
+  "2003-07-21": "海の日",
+  "2003-09-15": "敬老の日",
+  "2003-09-23": "秋分の日",
+  "2003-10-13": "体育の日",
+  "2003-11-03": "文化の日",
+  "2003-11-23": "勤労感謝の日",
+  "2003-11-24": "勤労感謝の日 振替休日",
+  "2003-12-23": "天皇誕生日",
+  "2004-01-01": "元日",
+  "2004-01-12": "成人の日",
+  "2004-02-11": "建国記念の日",
+  "2004-03-20": "春分の日",
+  "2004-04-29": "みどりの日",
+  "2004-05-03": "憲法記念日",
+  "2004-05-04": "休日",
+  "2004-05-05": "こどもの日",
+  "2004-07-19": "海の日",
+  "2004-09-20": "敬老の日",
+  "2004-09-23": "秋分の日",
+  "2004-10-11": "体育の日",
+  "2004-11-03": "文化の日",
+  "2004-11-23": "勤労感謝の日",
+  "2004-12-23": "天皇誕生日",
+  "2005-01-01": "元日",
+  "2005-01-10": "成人の日",
+  "2005-02-11": "建国記念の日",
+  "2005-03-20": "春分の日",
+  "2005-03-21": "春分の日 振替休日",
+  "2005-04-29": "みどりの日",
+  "2005-05-03": "憲法記念日",
+  "2005-05-04": "休日",
+  "2005-05-05": "こどもの日",
+  "2005-07-18": "海の日",
+  "2005-09-19": "敬老の日",
+  "2005-09-23": "秋分の日",
+  "2005-10-10": "体育の日",
+  "2005-11-03": "文化の日",
+  "2005-11-23": "勤労感謝の日",
+  "2005-12-23": "天皇誕生日",
+  "2006-01-01": "元日",
+  "2006-01-02": "元日 振替休日",
+  "2006-01-09": "成人の日",
+  "2006-02-11": "建国記念の日",
+  "2006-03-21": "春分の日",
+  "2006-04-29": "みどりの日",
+  "2006-05-03": "憲法記念日",
+  "2006-05-04": "休日",
+  "2006-05-05": "こどもの日",
+  "2006-07-17": "海の日",
+  "2006-09-18": "敬老の日",
+  "2006-09-23": "秋分の日",
+  "2006-10-09": "体育の日",
+  "2006-11-03": "文化の日",
+  "2006-11-23": "勤労感謝の日",
+  "2006-12-23": "天皇誕生日",
+  "2007-01-01": "元日",
+  "2007-01-08": "成人の日",
+  "2007-02-11": "建国記念の日",
+  "2007-02-12": "建国記念の日 振替休日",
+  "2007-03-21": "春分の日",
+  "2007-04-29": "昭和の日",
+  "2007-04-30": "昭和の日 振替休日",
+  "2007-05-03": "憲法記念日",
+  "2007-05-04": "みどりの日",
+  "2007-05-05": "こどもの日",
+  "2007-07-16": "海の日",
+  "2007-09-17": "敬老の日",
+  "2007-09-23": "秋分の日",
+  "2007-09-24": "秋分の日 振替休日",
+  "2007-10-08": "体育の日",
+  "2007-11-03": "文化の日",
+  "2007-11-23": "勤労感謝の日",
+  "2007-12-23": "天皇誕生日",
+  "2007-12-24": "天皇誕生日 振替休日",
+  "2008-01-01": "元日",
+  "2008-01-14": "成人の日",
+  "2008-02-11": "建国記念の日",
+  "2008-03-20": "春分の日",
+  "2008-04-29": "昭和の日",
+  "2008-05-03": "憲法記念日",
+  "2008-05-04": "みどりの日",
+  "2008-05-05": "こどもの日",
+  "2008-05-06": "こどもの日 振替休日",
+  "2008-07-21": "海の日",
+  "2008-09-15": "敬老の日",
+  "2008-09-23": "秋分の日",
+  "2008-10-13": "体育の日",
+  "2008-11-03": "文化の日",
+  "2008-11-23": "勤労感謝の日",
+  "2008-11-24": "勤労感謝の日 振替休日",
+  "2008-12-23": "天皇誕生日",
+  "2009-01-01": "元日",
+  "2009-01-12": "成人の日",
+  "2009-02-11": "建国記念の日",
+  "2009-03-20": "春分の日",
+  "2009-04-29": "昭和の日",
+  "2009-05-03": "憲法記念日",
+  "2009-05-04": "みどりの日",
+  "2009-05-05": "こどもの日",
+  "2009-05-06": "こどもの日 振替休日",
+  "2009-07-20": "海の日",
+  "2009-09-21": "敬老の日",
+  "2009-09-22": "休日",
+  "2009-09-23": "秋分の日",
+  "2009-10-12": "体育の日",
+  "2009-11-03": "文化の日",
+  "2009-11-23": "勤労感謝の日",
+  "2009-12-23": "天皇誕生日",
+  "2010-01-01": "元日",
+  "2010-01-11": "成人の日",
+  "2010-02-11": "建国記念の日",
+  "2010-03-21": "春分の日",
+  "2010-03-22": "春分の日 振替休日",
+  "2010-04-29": "昭和の日",
+  "2010-05-03": "憲法記念日",
+  "2010-05-04": "みどりの日",
+  "2010-05-05": "こどもの日",
+  "2010-07-19": "海の日",
+  "2010-09-20": "敬老の日",
+  "2010-09-23": "秋分の日",
+  "2010-10-11": "体育の日",
+  "2010-11-03": "文化の日",
+  "2010-11-23": "勤労感謝の日",
+  "2010-12-23": "天皇誕生日",
+  "2011-01-01": "元日",
+  "2011-01-10": "成人の日",
+  "2011-02-11": "建国記念の日",
+  "2011-03-21": "春分の日",
+  "2011-04-29": "昭和の日",
+  "2011-05-03": "憲法記念日",
+  "2011-05-04": "みどりの日",
+  "2011-05-05": "こどもの日",
+  "2011-07-18": "海の日",
+  "2011-09-19": "敬老の日",
+  "2011-09-23": "秋分の日",
+  "2011-10-10": "体育の日",
+  "2011-11-03": "文化の日",
+  "2011-11-23": "勤労感謝の日",
+  "2011-12-23": "天皇誕生日",
+  "2012-01-01": "元日",
+  "2012-01-02": "元日 振替休日",
+  "2012-01-09": "成人の日",
+  "2012-02-11": "建国記念の日",
+  "2012-03-20": "春分の日",
+  "2012-04-29": "昭和の日",
+  "2012-04-30": "昭和の日 振替休日",
+  "2012-05-03": "憲法記念日",
+  "2012-05-04": "みどりの日",
+  "2012-05-05": "こどもの日",
+  "2012-07-16": "海の日",
+  "2012-09-17": "敬老の日",
+  "2012-09-22": "秋分の日",
+  "2012-10-08": "体育の日",
+  "2012-11-03": "文化の日",
+  "2012-11-23": "勤労感謝の日",
+  "2012-12-23": "天皇誕生日",
+  "2012-12-24": "天皇誕生日 振替休日",
+  "2013-01-01": "元日",
+  "2013-01-14": "成人の日",
+  "2013-02-11": "建国記念の日",
+  "2013-03-20": "春分の日",
+  "2013-04-29": "昭和の日",
+  "2013-05-03": "憲法記念日",
+  "2013-05-04": "みどりの日",
+  "2013-05-05": "こどもの日",
+  "2013-05-06": "こどもの日 振替休日",
+  "2013-07-15": "海の日",
+  "2013-09-16": "敬老の日",
+  "2013-09-23": "秋分の日",
+  "2013-10-14": "体育の日",
+  "2013-11-03": "文化の日",
+  "2013-11-04": "文化の日 振替休日",
+  "2013-11-23": "勤労感謝の日",
+  "2013-12-23": "天皇誕生日",
+  "2014-01-01": "元日",
+  "2014-01-13": "成人の日",
+  "2014-02-11": "建国記念の日",
+  "2014-03-21": "春分の日",
+  "2014-04-29": "昭和の日",
+  "2014-05-03": "憲法記念日",
+  "2014-05-04": "みどりの日",
+  "2014-05-05": "こどもの日",
+  "2014-05-06": "こどもの日 振替休日",
+  "2014-07-21": "海の日",
+  "2014-09-15": "敬老の日",
+  "2014-09-23": "秋分の日",
+  "2014-10-13": "体育の日",
+  "2014-11-03": "文化の日",
+  "2014-11-23": "勤労感謝の日",
+  "2014-11-24": "勤労感謝の日 振替休日",
+  "2014-12-23": "天皇誕生日",
+  "2015-01-01": "元日",
+  "2015-01-12": "成人の日",
+  "2015-02-11": "建国記念の日",
+  "2015-03-21": "春分の日",
+  "2015-04-29": "昭和の日",
+  "2015-05-03": "憲法記念日",
+  "2015-05-04": "みどりの日",
+  "2015-05-05": "こどもの日",
+  "2015-05-06": "こどもの日 振替休日",
+  "2015-07-20": "海の日",
+  "2015-09-21": "敬老の日",
+  "2015-09-22": "休日",
+  "2015-09-23": "秋分の日",
+  "2015-10-12": "体育の日",
+  "2015-11-03": "文化の日",
+  "2015-11-23": "勤労感謝の日",
+  "2015-12-23": "天皇誕生日",
+  "2016-01-01": "元日",
+  "2016-01-11": "成人の日",
+  "2016-02-11": "建国記念の日",
+  "2016-03-20": "春分の日",
+  "2016-03-21": "春分の日 振替休日",
+  "2016-04-29": "昭和の日",
+  "2016-05-03": "憲法記念日",
+  "2016-05-04": "みどりの日",
+  "2016-05-05": "こどもの日",
+  "2016-07-18": "海の日",
+  "2016-08-11": "山の日",
+  "2016-09-19": "敬老の日",
+  "2016-09-22": "秋分の日",
+  "2016-10-10": "体育の日",
+  "2016-11-03": "文化の日",
+  "2016-11-23": "勤労感謝の日",
+  "2016-12-23": "天皇誕生日",
+  "2017-01-01": "元日",
+  "2017-01-02": "元日 振替休日",
+  "2017-01-09": "成人の日",
+  "2017-02-11": "建国記念の日",
+  "2017-03-20": "春分の日",
+  "2017-04-29": "昭和の日",
+  "2017-05-03": "憲法記念日",
+  "2017-05-04": "みどりの日",
+  "2017-05-05": "こどもの日",
+  "2017-07-17": "海の日",
+  "2017-08-11": "山の日",
+  "2017-09-18": "敬老の日",
+  "2017-09-23": "秋分の日",
+  "2017-10-09": "体育の日",
+  "2017-11-03": "文化の日",
+  "2017-11-23": "勤労感謝の日",
+  "2017-12-23": "天皇誕生日",
+  "2018-01-01": "元日",
+  "2018-01-08": "成人の日",
+  "2018-02-11": "建国記念の日",
+  "2018-02-12": "建国記念の日 振替休日",
+  "2018-03-21": "春分の日",
+  "2018-04-29": "昭和の日",
+  "2018-04-30": "昭和の日 振替休日",
+  "2018-05-03": "憲法記念日",
+  "2018-05-04": "みどりの日",
+  "2018-05-05": "こどもの日",
+  "2018-07-16": "海の日",
+  "2018-08-11": "山の日",
+  "2018-09-17": "敬老の日",
+  "2018-09-23": "秋分の日",
+  "2018-09-24": "秋分の日 振替休日",
+  "2018-10-08": "体育の日",
+  "2018-11-03": "文化の日",
+  "2018-11-23": "勤労感謝の日",
+  "2018-12-23": "天皇誕生日",
+  "2018-12-24": "天皇誕生日 振替休日",
+  "2019-01-01": "元日",
+  "2019-01-14": "成人の日",
+  "2019-02-11": "建国記念の日",
+  "2019-03-21": "春分の日",
+  "2019-04-29": "昭和の日",
+  "2019-04-30": "休日",
+  "2019-05-01": "休日（祝日扱い）",
+  "2019-05-02": "休日",
+  "2019-05-03": "憲法記念日",
+  "2019-05-04": "みどりの日",
+  "2019-05-05": "こどもの日",
+  "2019-05-06": "こどもの日 振替休日",
+  "2019-07-15": "海の日",
+  "2019-08-11": "山の日",
+  "2019-08-12": "山の日 振替休日",
+  "2019-09-16": "敬老の日",
+  "2019-09-23": "秋分の日",
+  "2019-10-14": "体育の日（スポーツの日）",
+  "2019-10-22": "休日（祝日扱い）",
+  "2019-11-03": "文化の日",
+  "2019-11-04": "文化の日 振替休日",
+  "2019-11-23": "勤労感謝の日",
+  "2020-01-01": "元日",
+  "2020-01-13": "成人の日",
+  "2020-02-11": "建国記念の日",
+  "2020-02-23": "天皇誕生日",
+  "2020-02-24": "天皇誕生日 振替休日",
+  "2020-03-20": "春分の日",
+  "2020-04-29": "昭和の日",
+  "2020-05-03": "憲法記念日",
+  "2020-05-04": "みどりの日",
+  "2020-05-05": "こどもの日",
+  "2020-05-06": "憲法記念日 振替休日",
+  "2020-07-23": "海の日",
+  "2020-07-24": "スポーツの日",
+  "2020-08-10": "山の日",
+  "2020-09-21": "敬老の日",
+  "2020-09-22": "秋分の日",
+  "2020-11-03": "文化の日",
+  "2020-11-23": "勤労感謝の日",
+  "2021-01-01": "元日",
+  "2021-01-11": "成人の日",
+  "2021-02-11": "建国記念の日",
+  "2021-02-23": "天皇誕生日",
+  "2021-03-20": "春分の日",
+  "2021-04-29": "昭和の日",
+  "2021-05-03": "憲法記念日",
+  "2021-05-04": "みどりの日",
+  "2021-05-05": "こどもの日",
+  "2021-07-22": "海の日",
+  "2021-07-23": "スポーツの日",
+  "2021-08-08": "山の日",
+  "2021-08-09": "山の日 振替休日",
+  "2021-09-20": "敬老の日",
+  "2021-09-23": "秋分の日",
+  "2021-11-03": "文化の日",
+  "2021-11-23": "勤労感謝の日",
+  "2022-01-01": "元日",
+  "2022-01-10": "成人の日",
+  "2022-02-11": "建国記念の日",
+  "2022-02-23": "天皇誕生日",
+  "2022-03-21": "春分の日",
+  "2022-04-29": "昭和の日",
+  "2022-05-03": "憲法記念日",
+  "2022-05-04": "みどりの日",
+  "2022-05-05": "こどもの日",
+  "2022-07-18": "海の日",
+  "2022-08-11": "山の日",
+  "2022-09-19": "敬老の日",
+  "2022-09-23": "秋分の日",
+  "2022-10-10": "スポーツの日",
+  "2022-11-03": "文化の日",
+  "2022-11-23": "勤労感謝の日",
+  "2023-01-01": "元日",
+  "2023-01-02": "元日 振替休日",
+  "2023-01-09": "成人の日",
+  "2023-02-11": "建国記念の日",
+  "2023-02-23": "天皇誕生日",
+  "2023-03-21": "春分の日",
+  "2023-04-29": "昭和の日",
+  "2023-05-03": "憲法記念日",
+  "2023-05-04": "みどりの日",
+  "2023-05-05": "こどもの日",
+  "2023-07-17": "海の日",
+  "2023-08-11": "山の日",
+  "2023-09-18": "敬老の日",
+  "2023-09-23": "秋分の日",
+  "2023-10-09": "スポーツの日",
+  "2023-11-03": "文化の日",
+  "2023-11-23": "勤労感謝の日",
+  "2024-01-01": "元日",
+  "2024-01-08": "成人の日",
+  "2024-02-11": "建国記念の日",
+  "2024-02-12": "建国記念の日 振替休日",
+  "2024-02-23": "天皇誕生日",
+  "2024-03-20": "春分の日",
+  "2024-04-29": "昭和の日",
+  "2024-05-03": "憲法記念日",
+  "2024-05-04": "みどりの日",
+  "2024-05-05": "こどもの日",
+  "2024-05-06": "こどもの日 振替休日",
+  "2024-07-15": "海の日",
+  "2024-08-11": "山の日",
+  "2024-08-12": "山の日 振替休日",
+  "2024-09-16": "敬老の日",
+  "2024-09-22": "秋分の日",
+  "2024-09-23": "秋分の日 振替休日",
+  "2024-10-14": "スポーツの日",
+  "2024-11-03": "文化の日",
+  "2024-11-04": "文化の日 振替休日",
+  "2024-11-23": "勤労感謝の日",
+  "2025-01-01": "元日",
+  "2025-01-13": "成人の日",
+  "2025-02-11": "建国記念の日",
+  "2025-02-23": "天皇誕生日",
+  "2025-02-24": "天皇誕生日 振替休日",
+  "2025-03-20": "春分の日",
+  "2025-04-29": "昭和の日",
+  "2025-05-03": "憲法記念日",
+  "2025-05-04": "みどりの日",
+  "2025-05-05": "こどもの日",
+  "2025-05-06": "こどもの日 振替休日",
+  "2025-07-21": "海の日",
+  "2025-08-11": "山の日",
+  "2025-09-15": "敬老の日",
+  "2025-09-23": "秋分の日",
+  "2025-10-13": "スポーツの日",
+  "2025-11-03": "文化の日",
+  "2025-11-23": "勤労感謝の日",
+  "2025-11-24": "勤労感謝の日 振替休日",
+  "2026-01-01": "元日",
+  "2026-01-12": "成人の日",
+  "2026-02-11": "建国記念の日",
+  "2026-02-23": "天皇誕生日",
+  "2026-03-20": "春分の日",
+  "2026-04-29": "昭和の日",
+  "2026-05-03": "憲法記念日",
+  "2026-05-04": "みどりの日",
+  "2026-05-05": "こどもの日",
+  "2026-05-06": "こどもの日 振替休日",
+  "2026-07-20": "海の日",
+  "2026-08-11": "山の日",
+  "2026-09-21": "敬老の日",
+  "2026-09-22": "休日",
+  "2026-09-23": "秋分の日",
+  "2026-10-12": "スポーツの日",
+  "2026-11-03": "文化の日",
+  "2026-11-23": "勤労感謝の日",
+  "2027-01-01": "元日",
+  "2027-01-11": "成人の日",
+  "2027-02-11": "建国記念の日",
+  "2027-02-23": "天皇誕生日",
+  "2027-03-21": "春分の日",
+  "2027-03-22": "春分の日 振替休日",
+  "2027-04-29": "昭和の日",
+  "2027-05-03": "憲法記念日",
+  "2027-05-04": "みどりの日",
+  "2027-05-05": "こどもの日",
+  "2027-07-19": "海の日",
+  "2027-08-11": "山の日",
+  "2027-09-20": "敬老の日",
+  "2027-09-23": "秋分の日",
+  "2027-10-11": "スポーツの日",
+  "2027-11-03": "文化の日",
+  "2027-11-23": "勤労感謝の日",
+  "2028-01-01": "元日",
+  "2028-01-10": "成人の日",
+  "2028-02-11": "建国記念の日",
+  "2028-02-23": "天皇誕生日",
+  "2028-03-20": "春分の日",
+  "2028-04-29": "昭和の日",
+  "2028-05-03": "憲法記念日",
+  "2028-05-04": "みどりの日",
+  "2028-05-05": "こどもの日",
+  "2028-07-17": "海の日",
+  "2028-08-11": "山の日",
+  "2028-09-18": "敬老の日",
+  "2028-09-22": "秋分の日",
+  "2028-10-09": "スポーツの日",
+  "2028-11-03": "文化の日",
+  "2028-11-23": "勤労感謝の日",
+  "2029-01-01": "元日",
+  "2029-01-08": "成人の日",
+  "2029-02-11": "建国記念の日",
+  "2029-02-12": "建国記念の日 振替休日",
+  "2029-02-23": "天皇誕生日",
+  "2029-03-20": "春分の日",
+  "2029-04-29": "昭和の日",
+  "2029-04-30": "昭和の日 振替休日",
+  "2029-05-03": "憲法記念日",
+  "2029-05-04": "みどりの日",
+  "2029-05-05": "こどもの日",
+  "2029-07-16": "海の日",
+  "2029-08-11": "山の日",
+  "2029-09-17": "敬老の日",
+  "2029-09-23": "秋分の日",
+  "2029-09-24": "秋分の日 振替休日",
+  "2029-10-08": "スポーツの日",
+  "2029-11-03": "文化の日",
+  "2029-11-23": "勤労感謝の日",
+  "2030-01-01": "元日",
+  "2030-01-14": "成人の日",
+  "2030-02-11": "建国記念の日",
+  "2030-02-23": "天皇誕生日",
+  "2030-03-20": "春分の日",
+  "2030-04-29": "昭和の日",
+  "2030-05-03": "憲法記念日",
+  "2030-05-04": "みどりの日",
+  "2030-05-05": "こどもの日",
+  "2030-05-06": "こどもの日 振替休日",
+  "2030-07-15": "海の日",
+  "2030-08-11": "山の日",
+  "2030-08-12": "山の日 振替休日",
+  "2030-09-16": "敬老の日",
+  "2030-09-23": "秋分の日",
+  "2030-10-14": "スポーツの日",
+  "2030-11-03": "文化の日",
+  "2030-11-04": "文化の日 振替休日",
+  "2030-11-23": "勤労感謝の日",
+  "2031-01-01": "元日",
+  "2031-01-13": "成人の日",
+  "2031-02-11": "建国記念の日",
+  "2031-02-23": "天皇誕生日",
+  "2031-02-24": "天皇誕生日 振替休日",
+  "2031-03-21": "春分の日",
+  "2031-04-29": "昭和の日",
+  "2031-05-03": "憲法記念日",
+  "2031-05-04": "みどりの日",
+  "2031-05-05": "こどもの日",
+  "2031-05-06": "こどもの日 振替休日",
+  "2031-07-21": "海の日",
+  "2031-08-11": "山の日",
+  "2031-09-15": "敬老の日",
+  "2031-09-23": "秋分の日",
+  "2031-10-13": "スポーツの日",
+  "2031-11-03": "文化の日",
+  "2031-11-23": "勤労感謝の日",
+  "2031-11-24": "勤労感謝の日 振替休日",
+  "2032-01-01": "元日",
+  "2032-01-12": "成人の日",
+  "2032-02-11": "建国記念の日",
+  "2032-02-23": "天皇誕生日",
+  "2032-03-20": "春分の日",
+  "2032-04-29": "昭和の日",
+  "2032-05-03": "憲法記念日",
+  "2032-05-04": "みどりの日",
+  "2032-05-05": "こどもの日",
+  "2032-07-19": "海の日",
+  "2032-08-11": "山の日",
+  "2032-09-20": "敬老の日",
+  "2032-09-21": "休日",
+  "2032-09-22": "秋分の日",
+  "2032-10-11": "スポーツの日",
+  "2032-11-03": "文化の日",
+  "2032-11-23": "勤労感謝の日",
+  "2033-01-01": "元日",
+  "2033-01-10": "成人の日",
+  "2033-02-11": "建国記念の日",
+  "2033-02-23": "天皇誕生日",
+  "2033-03-20": "春分の日",
+  "2033-03-21": "春分の日 振替休日",
+  "2033-04-29": "昭和の日",
+  "2033-05-03": "憲法記念日",
+  "2033-05-04": "みどりの日",
+  "2033-05-05": "こどもの日",
+  "2033-07-18": "海の日",
+  "2033-08-11": "山の日",
+  "2033-09-19": "敬老の日",
+  "2033-09-23": "秋分の日",
+  "2033-10-10": "スポーツの日",
+  "2033-11-03": "文化の日",
+  "2033-11-23": "勤労感謝の日",
+  "2034-01-01": "元日",
+  "2034-01-02": "元日 振替休日",
+  "2034-01-09": "成人の日",
+  "2034-02-11": "建国記念の日",
+  "2034-02-23": "天皇誕生日",
+  "2034-03-20": "春分の日",
+  "2034-04-29": "昭和の日",
+  "2034-05-03": "憲法記念日",
+  "2034-05-04": "みどりの日",
+  "2034-05-05": "こどもの日",
+  "2034-07-17": "海の日",
+  "2034-08-11": "山の日",
+  "2034-09-18": "敬老の日",
+  "2034-09-23": "秋分の日",
+  "2034-10-09": "スポーツの日",
+  "2034-11-03": "文化の日",
+  "2034-11-23": "勤労感謝の日",
+  "2035-01-01": "元日",
+  "2035-01-08": "成人の日",
+  "2035-02-11": "建国記念の日",
+  "2035-02-12": "建国記念の日 振替休日",
+  "2035-02-23": "天皇誕生日",
+  "2035-03-21": "春分の日",
+  "2035-04-29": "昭和の日",
+  "2035-04-30": "昭和の日 振替休日",
+  "2035-05-03": "憲法記念日",
+  "2035-05-04": "みどりの日",
+  "2035-05-05": "こどもの日",
+  "2035-07-16": "海の日",
+  "2035-08-11": "山の日",
+  "2035-09-17": "敬老の日",
+  "2035-09-23": "秋分の日",
+  "2035-09-24": "秋分の日 振替休日",
+  "2035-10-08": "スポーツの日",
+  "2035-11-03": "文化の日",
+  "2035-11-23": "勤労感謝の日",
+  "2036-01-01": "元日",
+  "2036-01-14": "成人の日",
+  "2036-02-11": "建国記念の日",
+  "2036-02-23": "天皇誕生日",
+  "2036-03-20": "春分の日",
+  "2036-04-29": "昭和の日",
+  "2036-05-03": "憲法記念日",
+  "2036-05-04": "みどりの日",
+  "2036-05-05": "こどもの日",
+  "2036-05-06": "こどもの日 振替休日",
+  "2036-07-21": "海の日",
+  "2036-08-11": "山の日",
+  "2036-09-15": "敬老の日",
+  "2036-09-22": "秋分の日",
+  "2036-10-13": "スポーツの日",
+  "2036-11-03": "文化の日",
+  "2036-11-23": "勤労感謝の日",
+  "2036-11-24": "勤労感謝の日 振替休日",
+  "2037-01-01": "元日",
+  "2037-01-12": "成人の日",
+  "2037-02-11": "建国記念の日",
+  "2037-02-23": "天皇誕生日",
+  "2037-03-20": "春分の日",
+  "2037-04-29": "昭和の日",
+  "2037-05-03": "憲法記念日",
+  "2037-05-04": "みどりの日",
+  "2037-05-05": "こどもの日",
+  "2037-05-06": "こどもの日 振替休日",
+  "2037-07-20": "海の日",
+  "2037-08-11": "山の日",
+  "2037-09-21": "敬老の日",
+  "2037-09-22": "休日",
+  "2037-09-23": "秋分の日",
+  "2037-10-12": "スポーツの日",
+  "2037-11-03": "文化の日",
+  "2037-11-23": "勤労感謝の日",
+  "2038-01-01": "元日",
+  "2038-01-11": "成人の日",
+  "2038-02-11": "建国記念の日",
+  "2038-02-23": "天皇誕生日",
+  "2038-03-20": "春分の日",
+  "2038-04-29": "昭和の日",
+  "2038-05-03": "憲法記念日",
+  "2038-05-04": "みどりの日",
+  "2038-05-05": "こどもの日",
+  "2038-07-19": "海の日",
+  "2038-08-11": "山の日",
+  "2038-09-20": "敬老の日",
+  "2038-09-23": "秋分の日",
+  "2038-10-11": "スポーツの日",
+  "2038-11-03": "文化の日",
+  "2038-11-23": "勤労感謝の日",
+  "2039-01-01": "元日",
+  "2039-01-10": "成人の日",
+  "2039-02-11": "建国記念の日",
+  "2039-02-23": "天皇誕生日",
+  "2039-03-21": "春分の日",
+  "2039-04-29": "昭和の日",
+  "2039-05-03": "憲法記念日",
+  "2039-05-04": "みどりの日",
+  "2039-05-05": "こどもの日",
+  "2039-07-18": "海の日",
+  "2039-08-11": "山の日",
+  "2039-09-19": "敬老の日",
+  "2039-09-23": "秋分の日",
+  "2039-10-10": "スポーツの日",
+  "2039-11-03": "文化の日",
+  "2039-11-23": "勤労感謝の日",
+  "2040-01-01": "元日",
+  "2040-01-02": "元日 振替休日",
+  "2040-01-09": "成人の日",
+  "2040-02-11": "建国記念の日",
+  "2040-02-23": "天皇誕生日",
+  "2040-03-20": "春分の日",
+  "2040-04-29": "昭和の日",
+  "2040-04-30": "昭和の日 振替休日",
+  "2040-05-03": "憲法記念日",
+  "2040-05-04": "みどりの日",
+  "2040-05-05": "こどもの日",
+  "2040-07-16": "海の日",
+  "2040-08-11": "山の日",
+  "2040-09-17": "敬老の日",
+  "2040-09-22": "秋分の日",
+  "2040-10-08": "スポーツの日",
+  "2040-11-03": "文化の日",
+  "2040-11-23": "勤労感謝の日",
+  "2041-01-01": "元日",
+  "2041-01-14": "成人の日",
+  "2041-02-11": "建国記念の日",
+  "2041-02-23": "天皇誕生日",
+  "2041-03-20": "春分の日",
+  "2041-04-29": "昭和の日",
+  "2041-05-03": "憲法記念日",
+  "2041-05-04": "みどりの日",
+  "2041-05-05": "こどもの日",
+  "2041-05-06": "こどもの日 振替休日",
+  "2041-07-15": "海の日",
+  "2041-08-11": "山の日",
+  "2041-08-12": "山の日 振替休日",
+  "2041-09-16": "敬老の日",
+  "2041-09-23": "秋分の日",
+  "2041-10-14": "スポーツの日",
+  "2041-11-03": "文化の日",
+  "2041-11-04": "文化の日 振替休日",
+  "2041-11-23": "勤労感謝の日",
+  "2042-01-01": "元日",
+  "2042-01-13": "成人の日",
+  "2042-02-11": "建国記念の日",
+  "2042-02-23": "天皇誕生日",
+  "2042-02-24": "天皇誕生日 振替休日",
+  "2042-03-20": "春分の日",
+  "2042-04-29": "昭和の日",
+  "2042-05-03": "憲法記念日",
+  "2042-05-04": "みどりの日",
+  "2042-05-05": "こどもの日",
+  "2042-05-06": "こどもの日 振替休日",
+  "2042-07-21": "海の日",
+  "2042-08-11": "山の日",
+  "2042-09-15": "敬老の日",
+  "2042-09-23": "秋分の日",
+  "2042-10-13": "スポーツの日",
+  "2042-11-03": "文化の日",
+  "2042-11-23": "勤労感謝の日",
+  "2042-11-24": "勤労感謝の日 振替休日",
+  "2043-01-01": "元日",
+  "2043-01-12": "成人の日",
+  "2043-02-11": "建国記念の日",
+  "2043-02-23": "天皇誕生日",
+  "2043-03-21": "春分の日",
+  "2043-04-29": "昭和の日",
+  "2043-05-03": "憲法記念日",
+  "2043-05-04": "みどりの日",
+  "2043-05-05": "こどもの日",
+  "2043-05-06": "こどもの日 振替休日",
+  "2043-07-20": "海の日",
+  "2043-08-11": "山の日",
+  "2043-09-21": "敬老の日",
+  "2043-09-22": "休日",
+  "2043-09-23": "秋分の日",
+  "2043-10-12": "スポーツの日",
+  "2043-11-03": "文化の日",
+  "2043-11-23": "勤労感謝の日",
+  "2044-01-01": "元日",
+  "2044-01-11": "成人の日",
+  "2044-02-11": "建国記念の日",
+  "2044-02-23": "天皇誕生日",
+  "2044-03-20": "春分の日",
+  "2044-03-21": "春分の日 振替休日",
+  "2044-04-29": "昭和の日",
+  "2044-05-03": "憲法記念日",
+  "2044-05-04": "みどりの日",
+  "2044-05-05": "こどもの日",
+  "2044-07-18": "海の日",
+  "2044-08-11": "山の日",
+  "2044-09-19": "敬老の日",
+  "2044-09-22": "秋分の日",
+  "2044-10-10": "スポーツの日",
+  "2044-11-03": "文化の日",
+  "2044-11-23": "勤労感謝の日",
+  "2045-01-01": "元日",
+  "2045-01-02": "元日 振替休日",
+  "2045-01-09": "成人の日",
+  "2045-02-11": "建国記念の日",
+  "2045-02-23": "天皇誕生日",
+  "2045-03-20": "春分の日",
+  "2045-04-29": "昭和の日",
+  "2045-05-03": "憲法記念日",
+  "2045-05-04": "みどりの日",
+  "2045-05-05": "こどもの日",
+  "2045-07-17": "海の日",
+  "2045-08-11": "山の日",
+  "2045-09-18": "敬老の日",
+  "2045-09-22": "秋分の日",
+  "2045-10-09": "スポーツの日",
+  "2045-11-03": "文化の日",
+  "2045-11-23": "勤労感謝の日",
+  "2046-01-01": "元日",
+  "2046-01-08": "成人の日",
+  "2046-02-11": "建国記念の日",
+  "2046-02-12": "建国記念の日 振替休日",
+  "2046-02-23": "天皇誕生日",
+  "2046-03-20": "春分の日",
+  "2046-04-29": "昭和の日",
+  "2046-04-30": "昭和の日 振替休日",
+  "2046-05-03": "憲法記念日",
+  "2046-05-04": "みどりの日",
+  "2046-05-05": "こどもの日",
+  "2046-07-16": "海の日",
+  "2046-08-11": "山の日",
+  "2046-09-17": "敬老の日",
+  "2046-09-23": "秋分の日",
+  "2046-09-24": "秋分の日 振替休日",
+  "2046-10-08": "スポーツの日",
+  "2046-11-03": "文化の日",
+  "2046-11-23": "勤労感謝の日",
+  "2047-01-01": "元日",
+  "2047-01-14": "成人の日",
+  "2047-02-11": "建国記念の日",
+  "2047-02-23": "天皇誕生日",
+  "2047-03-21": "春分の日",
+  "2047-04-29": "昭和の日",
+  "2047-05-03": "憲法記念日",
+  "2047-05-04": "みどりの日",
+  "2047-05-05": "こどもの日",
+  "2047-05-06": "こどもの日 振替休日",
+  "2047-07-15": "海の日",
+  "2047-08-11": "山の日",
+  "2047-08-12": "山の日 振替休日",
+  "2047-09-16": "敬老の日",
+  "2047-09-23": "秋分の日",
+  "2047-10-14": "スポーツの日",
+  "2047-11-03": "文化の日",
+  "2047-11-04": "文化の日 振替休日",
+  "2047-11-23": "勤労感謝の日",
+  "2048-01-01": "元日",
+  "2048-01-13": "成人の日",
+  "2048-02-11": "建国記念の日",
+  "2048-02-23": "天皇誕生日",
+  "2048-02-24": "天皇誕生日 振替休日",
+  "2048-03-20": "春分の日",
+  "2048-04-29": "昭和の日",
+  "2048-05-03": "憲法記念日",
+  "2048-05-04": "みどりの日",
+  "2048-05-05": "こどもの日",
+  "2048-05-06": "こどもの日 振替休日",
+  "2048-07-20": "海の日",
+  "2048-08-11": "山の日",
+  "2048-09-21": "敬老の日",
+  "2048-09-22": "秋分の日",
+  "2048-10-12": "スポーツの日",
+  "2048-11-03": "文化の日",
+  "2048-11-23": "勤労感謝の日",
+  "2049-01-01": "元日",
+  "2049-01-11": "成人の日",
+  "2049-02-11": "建国記念の日",
+  "2049-02-23": "天皇誕生日",
+  "2049-03-20": "春分の日",
+  "2049-04-29": "昭和の日",
+  "2049-05-03": "憲法記念日",
+  "2049-05-04": "みどりの日",
+  "2049-05-05": "こどもの日",
+  "2049-07-19": "海の日",
+  "2049-08-11": "山の日",
+  "2049-09-20": "敬老の日",
+  "2049-09-21": "休日",
+  "2049-09-22": "秋分の日",
+  "2049-10-11": "スポーツの日",
+  "2049-11-03": "文化の日",
+  "2049-11-23": "勤労感謝の日",
+  "2050-01-01": "元日",
+  "2050-01-10": "成人の日",
+  "2050-02-11": "建国記念の日",
+  "2050-02-23": "天皇誕生日",
+  "2050-03-20": "春分の日",
+  "2050-03-21": "春分の日 振替休日",
+  "2050-04-29": "昭和の日",
+  "2050-05-03": "憲法記念日",
+  "2050-05-04": "みどりの日",
+  "2050-05-05": "こどもの日",
+  "2050-07-18": "海の日",
+  "2050-08-11": "山の日",
+  "2050-09-19": "敬老の日",
+  "2050-09-23": "秋分の日",
+  "2050-10-10": "スポーツの日",
+  "2050-11-03": "文化の日",
+  "2050-11-23": "勤労感謝の日"
+};
+
+function holidayName(date) {
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    return holidays[key] || "";
+}
+
+
+
+// Local calendar dates deliberately use the browser's timezone, as does the timer.
+function dateKey(date) {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+function includesHolidays(schedule) {
+    return schedule.includeHolidays ?? ['daily', 'weekends'].includes(schedule.repeat);
+}
+function occursOn(schedule, date) {
+    const key = dateKey(date);
+    if (!schedule.enabled || key < schedule.date || (schedule.excludedDates || []).includes(key)) return false;
+    if (schedule.repeat === 'once') return key === schedule.date;
+    return holidayName(date) ? includesHolidays(schedule) : schedule.days.includes(date.getDay());
+}
+function eventsBetween(schedules, after, until) {
+    const events = [];
+    const day = new Date(after);
+    day.setHours(0, 0, 0, 0);
+    day.setDate(day.getDate() - 1); // An overnight end belongs to the preceding start day.
+    for (; day <= until; day.setDate(day.getDate() + 1)) {
+        for (const schedule of schedules) {
+            if (!occursOn(schedule, day)) continue;
+            const start = new Date(day);
+            const end = new Date(day);
+            const [sh, sm] = schedule.start.split(':').map(Number);
+            const [eh, em] = schedule.end.split(':').map(Number);
+            start.setHours(sh, sm, 0, 0);
+            end.setHours(eh, em, 0, 0);
+            if (end <= start) end.setDate(end.getDate() + 1);
+            for (const [kind, at, type] of [['start', start, schedule.startType], ['end', end, schedule.endType]]) {
+                if (at > after && at <= until) events.push({ at, type, kind, id: schedule.id });
+            }
+        }
+    }
+    // At a shared boundary, finish the old schedule before starting the next.
+    return events.sort((a, b) => a.at - b.at || (a.kind === b.kind ? a.id.localeCompare(b.id) : a.kind === 'end' ? -1 : 1));
+}
+
+function initSchedules({ root, actions, execute }) {
+    const storageKey = 'workTimerSchedulesV1';
+    let schedules;
+    try { schedules = JSON.parse(localStorage.getItem(storageKey) || '[]'); } catch { schedules = []; }
+    if (!Array.isArray(schedules)) schedules = [];
+    // Preserve schedules created by the original work-mode data format.
+    const legacyTypes = { 'work-strict': 'work:strict', 'work-focus': 'work:focused', 'work-relaxed': 'work:relaxed' };
+    schedules.forEach(schedule => {
+        schedule.startType = legacyTypes[schedule.startType] || schedule.startType;
+        schedule.endType = legacyTypes[schedule.endType] || schedule.endType;
+    });
+    let month = new Date();
+    month.setDate(1);
+    let selected = dateKey(new Date());
+    let editing = null;
+    let dialogDate = selected;
+    let dialogWeekly = false;
+    let cursor = new Date();
+    let busy = false;
+    let view = 'calendar';
+    let listKind = 'once';
+    const names = ['日', '月', '火', '水', '木', '金', '土'];
+    const repeats = { once: 'この日のみ', weekdays: '平日', weekends: '休日', daily: '毎日', weekly: '毎週' };
+    root.innerHTML = `
+        <section id="schedulePanel" aria-label="スケジュール設定">
+          <p>指定した時刻にボタンを自動で押します。アプリを開いている間に実行します。時刻は端末の現地時刻です。</p>
+          <div class="schedule-toolbar schedule-mode-switch" role="group" aria-label="スケジュールの表示">
+            <button type="button" id="scheduleCalendarMode" aria-pressed="true">カレンダー</button>
+            <button type="button" id="scheduleListMode" aria-pressed="false">登録済み一覧</button>
+          </div>
+          <div id="scheduleCalendarView">
+          <div class="schedule-toolbar schedule-month-navigation"><button type="button" id="schedulePrev" aria-label="前の月">◀</button><strong id="scheduleMonth"></strong><button type="button" id="scheduleNext" aria-label="次の月">▶</button><button type="button" id="scheduleToday">今日</button></div>
+          <div class="schedule-day-legend" aria-label="日付の色分け"><span class="legend-weekday">平日</span><span class="legend-weekend">休日（土日）</span><span class="legend-holiday">祝日（休日扱い）</span></div>
+          <p id="scheduleHolidayCoverage" role="status" hidden></p>
+          <div id="scheduleCalendar" class="schedule-calendar"></div>
+          <p class="schedule-calendar-help">日付をクリックするとその日の予定、曜日をクリックすると毎週の予定を設定できます。平日＝月〜金（祝日を除く）、休日＝土日・日本の祝日。祝日は曜日より「祝日」のチェックを優先します。</p>
+          </div>
+          <div id="scheduleRegisteredView" hidden>
+            <div class="schedule-toolbar" role="group" aria-label="予定の種類">
+              <button type="button" id="scheduleOnceFilter" aria-pressed="true">その日だけ</button>
+              <button type="button" id="scheduleRecurringFilter" aria-pressed="false">繰り返し</button>
+              <button type="button" id="scheduleAdd">予定を追加</button>
+            </div>
+            <p id="scheduleListDescription"></p>
+            <div id="scheduleList"></div>
+          </div>
+        </section>
+        <p id="scheduleMessage" role="status"></p>
+        <dialog id="scheduleDialog" aria-labelledby="scheduleTitle">
+          <form id="scheduleForm">
+            <h2 id="scheduleTitle">スケジュール設定</h2>
+            <div class="schedule-toolbar" role="group" aria-label="予定の操作モード">
+              <button type="button" id="scheduleNewMode" aria-pressed="true">新規追加</button>
+              <button type="button" id="scheduleEditMode" aria-pressed="false">既存を編集</button>
+            </div>
+            <div id="scheduleExistingPicker" hidden>
+              <label>編集する予定 <select id="scheduleExisting"></select></label>
+              <p id="scheduleEditHint"></p>
+            </div>
+            <fieldset id="scheduleFields"><legend>予定の内容</legend>
+            <label>開始日 <input id="automationDate" type="date" required></label>
+            <fieldset><legend>開始時に押すボタン</legend><input aria-label="開始時刻" id="scheduleStart" type="time" required><select aria-label="開始ボタン" id="scheduleStartType"></select></fieldset>
+            <fieldset><legend>終了時に押すボタン</legend><input aria-label="終了時刻" id="scheduleEnd" type="time" required><select aria-label="終了ボタン" id="scheduleEndType"></select></fieldset>
+            <p>終了時刻が開始時刻以前の場合は翌日に実行します。</p>
+            <label>繰り返し <select id="scheduleRepeat">${Object.entries(repeats).map(([v, label]) => `<option value="${v}">${label}</option>`).join('')}</select></label>
+            <fieldset id="scheduleDays"><legend>実行する曜日（外した曜日は開始・終了とも実行しません）</legend>${names.map((name, day) => `<label><input type="checkbox" value="${day}">${name}</label>`).join('')}<label><input type="checkbox" id="scheduleIncludeHolidays">祝日</label><p>祝日は月〜日のチェックではなく「祝日」で実行を指定します。</p></fieldset>
+            </fieldset>
+            <div id="scheduleDeleteControls" hidden>
+              <label id="scheduleDeleteScopeLabel">削除する範囲
+                <select id="scheduleDeleteScope"><option value="day">この日だけ削除</option><option value="all">すべて削除</option></select>
+              </label>
+              <p id="scheduleDeleteDate"></p>
+              <button type="button" id="scheduleDelete">削除</button>
+            </div>
+            <p id="scheduleError" role="alert"></p>
+            <div class="schedule-toolbar"><button type="submit" id="scheduleSave">保存</button><button type="button" id="scheduleCancel">キャンセル</button></div>
+          </form>
+        </dialog>`;
+    const el = id => root.querySelector('#' + id);
+    const checks = [...el('scheduleDays').querySelectorAll('input[value]')];
+    for (const id of ['scheduleStartType', 'scheduleEndType']) {
+        for (const [type, label] of Object.entries(actions)) el(id).add(new Option(label, type));
+    }
+    function persist() { localStorage.setItem(storageKey, JSON.stringify(schedules)); }
+    function setDays(days) { checks.forEach(c => c.checked = days.includes(Number(c.value))); }
+    function preset() {
+        const repeat = el('scheduleRepeat').value;
+        el('scheduleDays').hidden = repeat === 'once';
+        const day = new Date(el('automationDate').value + 'T12:00:00').getDay();
+        el('scheduleIncludeHolidays').checked = ['daily', 'weekends'].includes(repeat) || (repeat === 'weekly' && Boolean(holidayName(new Date(el('automationDate').value + 'T12:00:00'))));
+        setDays(repeat === 'weekdays' ? [1, 2, 3, 4, 5] : repeat === 'weekends' ? [0, 6] : repeat === 'weekly' ? [day] : [0, 1, 2, 3, 4, 5, 6]);
+    }
+    function fill(schedule) {
+        editing = schedule?.id ?? null;
+        el('automationDate').value = schedule?.date ?? dialogDate;
+        el('scheduleStart').value = schedule?.start ?? '09:00';
+        el('scheduleEnd').value = schedule?.end ?? '23:00';
+        el('scheduleStartType').value = schedule?.startType ?? 'work:relaxed';
+        el('scheduleEndType').value = schedule?.endType ?? 'sleep';
+        el('scheduleRepeat').value = schedule?.repeat ?? (dialogWeekly ? 'weekly' : 'once');
+        preset();
+        if (schedule) {
+            setDays(schedule.days);
+            el('scheduleIncludeHolidays').checked = includesHolidays(schedule);
+        }
+        el('scheduleError').textContent = '';
+        el('scheduleDeleteControls').hidden = !schedule;
+        el('scheduleDeleteScopeLabel').hidden = !schedule || schedule.repeat === 'once';
+        el('scheduleDeleteScope').value = 'day';
+        el('scheduleDeleteDate').textContent = schedule?.repeat !== 'once' && schedule
+            ? `「この日だけ」の対象：${dialogDate}（開始日）。繰り返し予定の編集は全体に適用されます。` : '';
+    }
+    function setDialogMode(mode, id) {
+        const isEdit = mode === 'edit';
+        el('scheduleNewMode').setAttribute('aria-pressed', String(!isEdit));
+        el('scheduleEditMode').setAttribute('aria-pressed', String(isEdit));
+        el('scheduleExistingPicker').hidden = !isEdit;
+        const schedule = isEdit ? schedules.find(item => item.id === (id || el('scheduleExisting').value)) : null;
+        const empty = isEdit && !schedule;
+        el('scheduleFields').disabled = empty;
+        el('scheduleSave').disabled = empty;
+        el('scheduleEditHint').textContent = empty ? 'この日に編集できる予定はありません。' : '';
+        fill(schedule);
+    }
+    function open(schedule, date = schedule?.date ?? selected, weekly = false) {
+        dialogDate = date;
+        dialogWeekly = weekly;
+        const day = new Date(date + 'T12:00:00');
+        const dialogCandidates = schedules.filter(item => item.id === schedule?.id || occursOn({ ...item, enabled: true }, day))
+            .sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
+        const picker = el('scheduleExisting');
+        picker.replaceChildren();
+        dialogCandidates.forEach(item => picker.add(new Option(
+            `${item.start} ${actions[item.startType]}から${item.end <= item.start ? '翌日 ' : ''}${item.end} ${actions[item.endType]}${item.enabled ? '' : '（無効）'}`, item.id)));
+        if (schedule) picker.value = schedule.id;
+        setDialogMode(schedule ? 'edit' : 'new', schedule?.id);
+        el('scheduleDialog').showModal();
+    }
+    function removeSchedule(schedule, date) {
+        const recurring = schedule.repeat !== 'once';
+        const all = !recurring || el('scheduleDeleteScope').value === 'all';
+        if (recurring && all && !window.confirm('この繰り返し予定をすべて削除します。ほかの日の予定も削除され、元に戻せません。削除しますか？')) return;
+        const next = all ? schedules.filter(item => item.id !== schedule.id) : schedules.map(item => item.id === schedule.id
+            ? { ...item, excludedDates: [...new Set([...(item.excludedDates || []), date])] } : item);
+        try { localStorage.setItem(storageKey, JSON.stringify(next)); }
+        catch { el('scheduleError').textContent = '削除を保存できませんでした。ブラウザーの保存設定・空き容量をご確認ください。'; return; }
+        schedules = next;
+        el('scheduleDialog').close();
+        render();
+    }
+    function render() {
+        el('scheduleCalendarView').hidden = view !== 'calendar';
+        el('scheduleRegisteredView').hidden = view !== 'list';
+        el('scheduleCalendarMode').setAttribute('aria-pressed', String(view === 'calendar'));
+        el('scheduleListMode').setAttribute('aria-pressed', String(view === 'list'));
+        el('scheduleOnceFilter').setAttribute('aria-pressed', String(listKind === 'once'));
+        el('scheduleRecurringFilter').setAttribute('aria-pressed', String(listKind === 'recurring'));
+        el('scheduleListDescription').textContent = listKind === 'once'
+            ? '指定した日だけ実行する予定です。'
+            : '平日・休日・毎日・毎週など、繰り返し実行する予定です。';
+        const supported = month.getFullYear() >= HOLIDAY_FIRST_YEAR && month.getFullYear() <= HOLIDAY_LAST_YEAR;
+        el('scheduleHolidayCoverage').hidden = supported;
+        el('scheduleHolidayCoverage').textContent = `祝日データは${HOLIDAY_FIRST_YEAR}〜${HOLIDAY_LAST_YEAR}年に対応しています。この年の祝日は判定できません。`;
+        el('scheduleMonth').textContent = `${month.getFullYear()}年${month.getMonth() + 1}月`;
+        const calendar = el('scheduleCalendar');
+        calendar.replaceChildren();
+        names.forEach((name, day) => {
+            const button = document.createElement('button');
+            button.type = 'button'; button.textContent = name; button.className = 'schedule-weekday';
+            button.classList.add(day === 0 || day === 6 ? 'is-weekend' : 'is-weekday');
+            button.setAttribute('aria-label', `毎週${name}曜日の予定を設定`);
+            button.onclick = () => {
+                const date = new Date(month);
+                date.setDate(1 + (day - date.getDay() + 7) % 7);
+                open(null, dateKey(date), true);
+            };
+            calendar.append(button);
+        });
+        for (let i = 0; i < month.getDay(); i++) calendar.append(document.createElement('span'));
+        // Keep six rows and fill all trailing cells with dates from the next month.
+        const visibleDays = 42 - month.getDay();
+        for (let day = 1; day <= visibleDays; day++) {
+            const date = new Date(month.getFullYear(), month.getMonth(), day);
+            const key = dateKey(date);
+            const nextMonth = date.getMonth() !== month.getMonth();
+            const matching = schedules.filter(s => occursOn(s, date)).sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
+            const button = document.createElement('button'); button.type = 'button';
+            button.className = 'schedule-day';
+            button.dataset.date = key;
+            button.classList.toggle('is-next-month', nextMonth);
+            const holiday = holidayName(date);
+            button.classList.add(holiday ? 'is-holiday' : date.getDay() === 0 || date.getDay() === 6 ? 'is-weekend' : 'is-weekday');
+            if (holiday) button.title = holiday;
+            button.classList.toggle('is-today', key === dateKey(new Date()));
+            const descriptions = matching.map(schedule => `${schedule.start}から ${actions[schedule.startType]}、${schedule.end <= schedule.start ? '翌日 ' : ''}${schedule.end}まで ${actions[schedule.endType]}`);
+            button.setAttribute('aria-label', `${key}${nextMonth ? ' 翌月' : ''}${holiday ? ' ' + holiday : ''}${descriptions.length ? ' ' + descriptions.join('、') : ' 予定なし'}`);
+            const dayLabel = document.createElement('span');
+            dayLabel.className = 'schedule-day-number';
+            dayLabel.textContent = nextMonth ? `${date.getMonth() + 1}/${date.getDate()}` : date.getDate();
+            if (holiday) {
+                const name = document.createElement('span');
+                name.className = 'schedule-holiday-name';
+                name.textContent = holiday;
+                dayLabel.append(name);
+            }
+            button.append(dayLabel);
+            matching.forEach(schedule => {
+                const detail = document.createElement('span');
+                detail.className = 'schedule-day-detail';
+                for (const text of [`${schedule.start}から ${actions[schedule.startType]}`, `${schedule.end <= schedule.start ? '翌日 ' : ''}${schedule.end}まで ${actions[schedule.endType]}`]) {
+                    const line = document.createElement('span');
+                    line.textContent = text;
+                    detail.append(line);
+                }
+                button.append(detail);
+            });
+            button.onclick = () => { selected = key; open(null); };
+            calendar.append(button);
+        }
+        const list = el('scheduleList'); list.replaceChildren();
+        const registered = schedules.filter(schedule => (schedule.repeat === 'once') === (listKind === 'once'))
+            .sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
+        if (!registered.length) list.textContent = listKind === 'once'
+            ? 'その日だけの予定はまだありません。' : '繰り返しの予定はまだありません。';
+        registered.forEach(schedule => {
+            const row = document.createElement('div'); row.className = 'schedule-item';
+            const label = document.createElement('label');
+            const toggle = document.createElement('input'); toggle.type = 'checkbox'; toggle.checked = schedule.enabled;
+            toggle.onchange = () => { schedule.enabled = toggle.checked; persist(); render(); };
+            label.append(toggle, document.createTextNode(`${schedule.date}〜 ${repeats[schedule.repeat]}${schedule.repeat === 'once' ? '' : `（${[...schedule.days.map(d => names[d]), ...(includesHolidays(schedule) ? ['祝日'] : [])].join('・')}）`} ${schedule.start} ${actions[schedule.startType]} → ${schedule.end <= schedule.start ? '翌日 ' : ''}${schedule.end} ${actions[schedule.endType]}`));
+            if (schedule.excludedDates?.length) {
+                const exclusions = document.createElement('span');
+                exclusions.className = 'schedule-exclusions';
+                exclusions.textContent = `除外日：${schedule.excludedDates.join('、')}`;
+                label.append(exclusions);
+            }
+            row.append(label);
+            for (const [text, handler] of [['編集', () => open(schedule)], ['削除', () => { open(schedule); if (schedule.repeat === 'once') removeSchedule(schedule, dialogDate); else el('scheduleDeleteScope').focus(); }]]) {
+                const button = document.createElement('button'); button.type = 'button'; button.textContent = text; button.onclick = handler; row.append(button);
+            }
+            list.append(row);
+        });
+    }
+    el('scheduleCalendarMode').onclick = () => { view = 'calendar'; render(); };
+    el('scheduleListMode').onclick = () => { view = 'list'; render(); };
+    el('scheduleOnceFilter').onclick = () => { listKind = 'once'; render(); };
+    el('scheduleRecurringFilter').onclick = () => { listKind = 'recurring'; render(); };
+    el('scheduleAdd').onclick = () => open(null, dateKey(new Date()), listKind === 'recurring');
+    el('schedulePrev').onclick = () => { month.setMonth(month.getMonth() - 1); render(); };
+    el('scheduleNext').onclick = () => { month.setMonth(month.getMonth() + 1); render(); };
+    el('scheduleToday').onclick = () => { month = new Date(); month.setDate(1); render(); };
+    el('scheduleNewMode').onclick = () => setDialogMode('new');
+    el('scheduleEditMode').onclick = () => setDialogMode('edit');
+    el('scheduleExisting').onchange = () => setDialogMode('edit', el('scheduleExisting').value);
+    el('scheduleDelete').onclick = () => {
+        const schedule = schedules.find(item => item.id === editing);
+        if (schedule) removeSchedule(schedule, dialogDate);
+    };
+    el('scheduleCancel').onclick = () => el('scheduleDialog').close();
+    el('scheduleRepeat').onchange = preset;
+    el('scheduleForm').onsubmit = event => {
+        event.preventDefault();
+        const days = checks.filter(c => c.checked).map(c => Number(c.value));
+        if (el('scheduleRepeat').value !== 'once' && !days.length && !el('scheduleIncludeHolidays').checked) {
+            el('scheduleError').textContent = '実行する曜日または祝日を1つ以上選択してください。'; return;
+        }
+        const schedule = {
+            id: editing ?? crypto.randomUUID(), date: el('automationDate').value,
+            start: el('scheduleStart').value, end: el('scheduleEnd').value,
+            startType: el('scheduleStartType').value, endType: el('scheduleEndType').value,
+            repeat: el('scheduleRepeat').value, days, includeHolidays: el('scheduleIncludeHolidays').checked,
+            enabled: editing ? schedules.find(s => s.id === editing).enabled : true,
+            excludedDates: editing ? (schedules.find(s => s.id === editing).excludedDates || []) : [],
+            updatedAt: Date.now()
+        };
+        const next = schedules.filter(s => s.id !== editing).concat(schedule);
+        try { localStorage.setItem(storageKey, JSON.stringify(next)); }
+        catch { el('scheduleError').textContent = '保存できませんでした。ブラウザーの保存設定・空き容量をご確認ください。'; return; }
+        schedules = next;
+        el('scheduleDialog').close(); render();
+    };
+    async function tick() {
+        if (busy) return;
+        busy = true;
+        const until = new Date();
+        const due = eventsBetween(schedules, cursor, until).filter(event => {
+            const schedule = schedules.find(s => s.id === event.id);
+            return event.at.getTime() >= (schedule.updatedAt || 0);
+        });
+        cursor = until;
+        try {
+            for (const event of due) {
+                try {
+                    await execute(event.type, event.at);
+                    el('scheduleMessage').textContent = `${event.at.toLocaleString('ja-JP')}：${actions[event.type]}を自動実行しました。`;
+                } catch (error) {
+                    // A remote sync failure must not prevent later scheduled transitions.
+                    el('scheduleMessage').textContent = `自動実行の保存中にエラーが発生しました：${error.message}`;
+                }
+            }
+        } catch (error) {
+            el('scheduleMessage').textContent = `スケジュールの実行中にエラーが発生しました：${error.message}`;
+        } finally { busy = false; }
+    }
+    render();
+    setInterval(tick, 1000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+}
+
+return { initSchedules };
+}).then(({ initSchedules }) => {
+    initSchedules({
+        root: document.getElementById("scheduleRoot"),
+        actions: Object.fromEntries(LOG_TYPE_OPTIONS.map(({ value, label }) => [value, label])),
+        execute: (value, at) => {
+            const [type, categoryKey] = value.split(":");
+            const label = LOG_TYPE_OPTIONS.find(option => option.value === value)?.label || "";
+            changeState(type, categoryKey || null, type === "work" ? label : "", at);
+        }
+    });
+}).catch(error => {
+    document.getElementById("scheduleRoot").textContent = `スケジュール設定を読み込めませんでした：${error.message}`;
+});
+
+</script>
+</body>
+</html>
