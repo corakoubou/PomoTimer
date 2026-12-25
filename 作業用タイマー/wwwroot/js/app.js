@@ -1,3 +1,32 @@
+function nonNegative(value, fallback) {
+    const n = Number(value);
+    return value != null && value !== "" && Number.isFinite(n) && n >= 0 ? n : fallback;
+}
+
+const rateInput = document.getElementById("currencyRate");
+let currencyRate = nonNegative(localStorage.getItem("workTimerCurrencyRate"), 1);
+const pointFormat = new Intl.NumberFormat("ja-JP", { maximumSignificantDigits: 15 });
+
+function points(seconds) {
+    return pointFormat.format(seconds * currencyRate) + " P";
+}
+
+function renderCurrencyRate() {
+    if (document.activeElement !== rateInput) rateInput.value = currencyRate;
+    document.getElementById("currencyRateLabel").textContent = "休憩1秒 ＝ " + points(1);
+    document.getElementById("currencyExample").textContent = "休憩1分 ＝ " + points(60);
+}
+
+rateInput.addEventListener("input", () => {
+    if (!rateInput.validity.valid) return;
+    currencyRate = rateInput.valueAsNumber;
+    localStorage.setItem("workTimerCurrencyRate", String(currencyRate));
+    renderCurrencyRate();
+    renderStats();
+});
+rateInput.addEventListener("blur", renderCurrencyRate);
+renderCurrencyRate();
+
 let state = "paused";
 let logs = [];
 let contStart = null;
@@ -516,6 +545,8 @@ function getRecordedDayCount() {
         if (!restSettings[key]) return;
         if (field === "direction") {
             restSettings[key].direction = value === "-1" ? -1 : 1;
+        } else if (field === "interval") {
+            restSettings[key].interval = nonNegative(value, restSettings[key].interval);
         } else {
             restSettings[key][field] = Math.max(1, Math.floor(Number(value) || 1));
         }
@@ -549,8 +580,8 @@ function getRecordedDayCount() {
 
             const interval = document.createElement("input");
             interval.type = "number";
-            interval.min = "1";
-            interval.step = "1";
+            interval.min = "0";
+            interval.step = "any";
             interval.value = setting.interval;
             interval.setAttribute("aria-label", `${setting.label}の経過秒数`);
             interval.onchange = () => updateRestSetting(key, "interval", interval.value);
@@ -1103,12 +1134,13 @@ function scheduleTypeKey(log) {
 }
 
 function switchMainView(view) {
-    const views = ["log", "schedule", "automation", "restSettings", "bonusSettings", "notificationSettings"];
+    const views = ["log", "schedule", "automation", "restSettings", "currency", "bonusSettings", "notificationSettings"];
     mainView = views.includes(view) ? view : "log";
     document.getElementById("logView").hidden = mainView !== "log";
     document.getElementById("scheduleView").hidden = mainView !== "schedule";
     document.getElementById("automationView").hidden = mainView !== "automation";
     document.getElementById("restSettingsView").hidden = mainView !== "restSettings";
+    document.getElementById("currencyView").hidden = mainView !== "currency";
     document.getElementById("bonusSettingsView").hidden = mainView !== "bonusSettings";
     document.getElementById("notificationSettingsView").hidden = mainView !== "notificationSettings";
     if (mainView === "notificationSettings") renderNotificationSettings();
@@ -1375,7 +1407,10 @@ function renderStats() {
     let totalRest = 0;
     let usedRest = 0;
     Object.entries(restSettings).forEach(([key, setting]) => {
-        const adjustment = Math.floor((allDurations[key] || 0) / setting.interval) * setting.amount;
+        if (setting.interval === 0) return;
+        const cycles = (allDurations[key] || 0) / setting.interval;
+        // Avoid losing a cycle at decimal boundaries such as 29 / 0.29.
+        const adjustment = Math.floor(cycles + Number.EPSILON * cycles) * setting.amount;
         if (setting.direction > 0) totalRest += adjustment;
         else usedRest += adjustment;
     });
@@ -1389,6 +1424,7 @@ function renderStats() {
     let remain = totalRest - usedRest;
     document.getElementById("totalFreeTimeEntitlement").textContent = format(Math.floor(totalRest));
     document.getElementById("totalFreeTimeUsed").textContent = format(Math.floor(usedRest));
+    document.getElementById("currencyBalance").textContent = points(remain);
     document.getElementById("remainingFreeTime").textContent = format(Math.floor(remain));
 
     if (mainView === "schedule") renderSchedule();
@@ -1450,7 +1486,7 @@ function load() {
     if (s) state = s;
 
     const storedMainView = localStorage.getItem("workTimerMainView");
-    mainView = ["log", "schedule", "automation", "restSettings", "bonusSettings", "notificationSettings"].includes(storedMainView) ? storedMainView : "log";
+    mainView = ["log", "schedule", "automation", "restSettings", "currency", "bonusSettings", "notificationSettings"].includes(storedMainView) ? storedMainView : "log";
     const storedStatsPeriod = localStorage.getItem("workTimerStatsPeriod");
     statsPeriod = ["today", "all", "average"].includes(storedStatsPeriod) ? storedStatsPeriod : "all";
     scheduleMode = localStorage.getItem("workTimerScheduleMode") === "week" ? "week" : "day";
@@ -1469,7 +1505,7 @@ function load() {
             Object.keys(restSettings).forEach(key => {
                 const stored = parsed[key];
                 if (!stored) return;
-                restSettings[key].interval = Math.max(1, Math.floor(Number(stored.interval) || 1));
+                restSettings[key].interval = nonNegative(stored.interval, restSettings[key].interval);
                 restSettings[key].amount = Math.max(1, Math.floor(Number(stored.amount) || 1));
                 restSettings[key].direction = Number(stored.direction) === -1 ? -1 : 1;
             });
