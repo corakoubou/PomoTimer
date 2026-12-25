@@ -1362,3 +1362,28 @@ input.date-edit {
 .notification-enabled, .notification-interval { display: flex; align-items: center; gap: .6rem; margin: 1rem 0; }
 .notification-interval input { width: 6rem; min-width: 0; padding: .4rem; border: 1px solid #686875; border-radius: 5px; background: #24242c; color: #fff; font: inherit; }
 #notificationPermissionButton[hidden] { display: none; }
+
+.balance-column {
+    flex: 1 1 0;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .8rem;
+}
+#currencyBalance {
+    color: #ffdc83;
+    font-size: 1.35rem;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+#currencyRateLabel, #currencyExample { color: #d6d6df; font-size: .9rem; }
+#currencyRate {
+    width: 8rem;
+    padding: .55rem;
+    background: #202027;
+    color: white;
+    border: 1px solid #858596;
+    border-radius: .4rem;
+    font: inherit;
+}
+#currencyRate:invalid { border-color: #ff9090; }
